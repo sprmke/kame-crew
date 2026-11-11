@@ -1,0 +1,15 @@
+---
+description: Stripe checkout, credits, and webhook invariants
+globs: "app/api/**
+alwaysApply: false
+---
+
+# Stripe and credits
+
+- Read the price, amount, and customer from the server. Never trust a client-sent value.
+- The webhook is the only place that grants credits. The success page only reads state.
+- Webhook handling is **idempotent** by `stripeSessions.sessionId`. Check before writing, and record the session in the same operation.
+- Verify the webhook signature with `STRIPE_WEBHOOK_SECRET`. Reject unsigned requests.
+- Credits never go negative. Clamp at zero and reject a chat turn that has no credit.
+- Test with Stripe test mode and the Stripe CLI. Never trigger a live payment or subscription change.
+- A failed deduction must not deliver the assistant reply.

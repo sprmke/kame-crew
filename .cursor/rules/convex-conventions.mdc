@@ -1,0 +1,15 @@
+---
+description: Convex schema, query, and mutation conventions
+globs: "convex/**"
+alwaysApply: false
+---
+
+# Convex
+
+- Every argument uses a `v.*` validator. No unvalidated object.
+- Add an index for every new query shape. Do not scan a table and filter in memory when an index fits.
+- User-owned tables carry `userId`. Filter by it in every query and mutation.
+- One mutation per intent. Do not build a generic `update` that accepts partial arbitrary fields.
+- Schema changes go in `convex/schema.ts`. Adding an optional field is safe; removing or renaming one needs a migration plan.
+- Keep mutations small and deterministic. No external HTTP calls inside a mutation; use an action for that.
+- Never expose a mutation that grants credits without an idempotency key.

@@ -1,0 +1,14 @@
+---
+description: Production deploys require the crewwave unlock word
+alwaysApply: true
+---
+
+# No production deploys (unlock: crewwave)
+
+Never run or recommend a production operation unless the user typed **`crewwave`** in the same message.
+
+Blocked: `vercel --prod`, `vercel deploy --prod`, `convex deploy`, production Stripe operations, and any secret rotation against a live account.
+
+Allowed without unlock: `npm run dev`, `npm run build`, `npm run lint`, `npx convex dev` against the dev deployment, Stripe test mode, local webhooks via `stripe listen`.
+
+When unlocked, run only the specific command the user asked for and include the unlock word in it.

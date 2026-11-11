@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "type-check": "tsc --noEmit",
+    "setup:ai-tooling": "bash scripts/dev/setup-ai-tooling.sh",
+    "check:ai-tooling-sync": "bash scripts/dev/check-ai-tooling-sync.sh"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.6",
@@ -63,5 +66,6 @@
     "prettier": "^3.5.3",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
-  }
+  },
+  "packageManager": "npm@11.18.0"
 }

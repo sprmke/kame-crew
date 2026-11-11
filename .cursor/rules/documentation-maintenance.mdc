@@ -1,0 +1,17 @@
+---
+description: Update docs in the same change as behavior
+alwaysApply: true
+---
+
+# Documentation maintenance
+
+When behavior changes, update the matching doc in the same change. Not later.
+
+| Change                                          | Update                          |
+| ----------------------------------------------- | ------------------------------- |
+| Route, page, or user-visible flow               | `README.md` feature + structure |
+| Env var, script, or setup step                  | `README.md` + `env.example`     |
+| Data model or Convex function contract          | `AGENTS.md` data model table    |
+| Auth, billing, or credit rule                   | `AGENTS.md` + `README.md`       |
+
+Trivial fixes (typos, internal renames) are exempt. Everything else is not.

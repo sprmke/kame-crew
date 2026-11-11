@@ -1,0 +1,13 @@
+---
+description: Prefer no extra UI prose
+globs: "app/**/*.tsx,components/**/*.tsx"
+alwaysApply: false
+---
+
+# Minimal UI copy
+
+Do not add UI text unless the screen is unusable without it.
+
+Allowed: form labels, primary action text, validation errors, destructive confirms, `aria-label` / `title` on icon-only controls.
+
+Avoid: page subtitles that restate the title, helper text under fields, empty-state essays, "this lets you…" explanations, marketing microcopy inside the app.

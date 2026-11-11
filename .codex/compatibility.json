@@ -1,0 +1,85 @@
+{
+  "skills": [
+    "convex-data",
+    "eden-ai-chat",
+    "source-command-kc-check-before-pr",
+    "source-command-kc-help",
+    "source-command-kc-start-app",
+    "stripe-credits"
+  ],
+  "commands": {
+    "kc-check-before-pr": ".cursor/commands/kc-check-before-pr.md",
+    "kc-help": ".cursor/commands/kc-help.md",
+    "kc-start-app": ".cursor/commands/kc-start-app.md"
+  },
+  "agents": [
+    "verifier.toml",
+    "design-reviewer.toml",
+    "security-auditor.toml",
+    "debugger.toml",
+    "test-runner.toml"
+  ],
+  "rules": [
+    {
+      "path": ".cursor/rules/ai-usage.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/billing-stripe.mdc",
+      "always": false,
+      "scope": "app/api/**"
+    },
+    {
+      "path": ".cursor/rules/convex-conventions.mdc",
+      "always": false,
+      "scope": "convex/**"
+    },
+    {
+      "path": ".cursor/rules/documentation-maintenance.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/git-commits.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/human-copy.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/markitdown-mcp.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/nextjs-conventions.mdc",
+      "always": false,
+      "scope": "app/**/*.tsx,app/**/*.ts,components/**/*.tsx"
+    },
+    {
+      "path": ".cursor/rules/no-prod-deploy.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/project-context.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/security.mdc",
+      "always": false,
+      "scope": "app/api/**,convex/**,lib/**,services/**"
+    },
+    {
+      "path": ".cursor/rules/ui-minimal-copy.mdc",
+      "always": false,
+      "scope": "app/**/*.tsx,components/**/*.tsx"
+    }
+  ],
+  "adapted_hooks": 6
+}

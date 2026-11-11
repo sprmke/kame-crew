@@ -1,0 +1,13 @@
+# Project Codex layer. MCP servers below mirror .mcp.json.
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+
+[mcp_servers.markitdown]
+command = "markitdown-mcp"
+args = []
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest"]

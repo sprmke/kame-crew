@@ -1,0 +1,11 @@
+---
+description: Session hygiene and model routing
+alwaysApply: true
+---
+
+# AI usage
+
+- **One task ≈ one session.** Clear context when switching goals.
+- **No subagent swarms by default.** Use a subagent only when the task matches its purpose.
+- Prefer the cheapest capable model for routine edits. Reserve high effort for billing, auth, and schema judgment.
+- Do not re-read the whole repo for a one-file change. Search first, then read the matching files.

@@ -1,0 +1,14 @@
+---
+description: Convert PDF and Office attachments with MarkItDown before reading
+alwaysApply: true
+---
+
+# MarkItDown MCP
+
+Do not dump binary attachments into context.
+
+1. Call `markitdown` `convert_to_markdown` with a `file:///abs/path` or URL.
+2. Work from the returned markdown.
+3. If the MCP is unavailable, say so and quote only the smallest useful excerpt.
+
+Not for source code, repo markdown, or UI screenshots meant for visual review.

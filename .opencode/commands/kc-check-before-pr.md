@@ -1,0 +1,1 @@
+../../.claude/commands/kc-check-before-pr.md

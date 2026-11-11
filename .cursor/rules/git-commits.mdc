@@ -1,0 +1,16 @@
+---
+description: No AI attribution in commits or PRs
+alwaysApply: true
+---
+
+# Git commits
+
+- Never add `Co-authored-by` trailers for Cursor, Claude, Codex, OpenCode, or any AI tool.
+- Never mention an AI tool in the subject, body, or PR description.
+- Use the repo's existing git config. Do not change `user.name` or `user.email`.
+- Write the message a human developer would: what changed and why.
+
+```text
+feat: idempotent Stripe webhook handling
+fix: stop double-charging credits on retry
+```

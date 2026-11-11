@@ -1,20 +1,104 @@
-# Codex instructions — Kame Crew
+# AGENTS.md
 
-Read README.md for the application’s scope, environment and setup. The current app is Next.js/React with Convex and provider integrations. Use package.json for installed versions and available scripts. npm and package-lock.json are authoritative; honor the packageManager pin. Run npm run dev for development and npm run build for build verification. Do not assume a test script exists. Keep secrets in ignored local environment files. Do not trigger Stripe payments, send messages or change live service data during setup. Preserve existing work and update relevant docs for behavior changes. No project-specific Cursor skills or specialist definitions currently exist to migrate.
+Single always-loaded context for every AI tool on this repo: Codex, Cursor, Claude Code, OpenCode.
+`CLAUDE.md` imports this file. `.cursor/rules/*.mdc` adds scoped constraints. `opencode.json` lists the always-on rules.
 
+## What this is
 
-## Codex compatibility
+**Kame Crew / AI Companion** — a web app for building a personal team of AI assistants. Users pick curated companions or create their own, chat in a three-panel workspace, spend token credits, and upgrade with Stripe. Real-time data lives in Convex. Chat is proxied through Eden AI.
 
-Before working, read [.codex/README.md](.codex/README.md). It lists this project’s always-on Cursor rules and scoped rules to read for the affected files. Codex skills are discovered in `.agents/skills`; specialist definitions are in `.codex/agents`. Existing Cursor/Claude model aliases are not Codex model settings. Use available Codex tools and preserve project-specific architecture and authorization rules.
+Stack: **Next.js 15 App Router + React 18 + TypeScript + Tailwind 3 + shadcn/ui**. Backend and database: **Convex** (queries, mutations, schema in `convex/`). Auth: **Google OAuth** via `@react-oauth/google`. AI: **Eden AI** (`/api/eden-ai-model`). Payments: **Stripe** Checkout plus `/api/webhook`. Hosting: Vercel.
 
-Superpowers workflows and subagent delegation remain opt-in; do not start them automatically. Run `python3 .codex/sync.py` after changing project skills, commands or agent definitions. Review/trust hooks through Codex before relying on their enforcement. This repository setup is independent of the hourly job-search task in the personal chat.
+**npm is the canonical package manager** (`packageManager: npm@11.18.0`, `package-lock.json`). Ignore stray `bun.lock` and `pnpm-lock.yaml`.
 
-<!-- global-agent-skills -->
+## Commands
+
+```bash
+npm ci                 # canonical install
+cp env.example .env.local
+npm run dev            # Next.js on http://localhost:3000
+npx convex dev         # Convex dev sync, run alongside next dev
+npm run build          # production build
+npm run start          # production server
+npm run lint / lint:fix
+npm run format
+stripe listen --forward-to localhost:3000/api/webhook   # local webhooks
+```
+
+There is **no test runner**. Do not invent a `test` script. Verify with `npm run lint` and `npm run build`.
+
+## Architecture
+
+```text
+app/
+  (main)/               landing, /assistants onboarding, /workspace chat
+  (auth)/sign-in        Google sign-in
+  api/                  Eden AI chat, Stripe checkout/webhook/topup, sync
+components/
+  landing/              marketing sections
+  ui/                   shadcn primitives (New York)
+  magicui/              animated marketing components
+convex/                 schema.ts, users.ts, userAiAssistants.ts, chatThreads.ts
+context/                Auth, Assistant, Thread React context
+services/               client API wrappers (GlobalApi, AiModelOptions, AiAssistantsList)
+hooks/, lib/            shared client helpers
+```
+
+### Data model (Convex)
+
+| Table              | Purpose                                                           |
+| ------------------ | ----------------------------------------------------------------- |
+| `users`            | profile, `credits`, `topupCredits`, `stripeCustomerId`, `orderId` |
+| `userAiAssistants` | companion: name, title, image, instruction, model, `userId`       |
+| `chatThreads`      | messages per user + assistant, indexed by `by_user_assistant`     |
+| `stripeSessions`   | processed Stripe sessions, unique by `sessionId`                  |
+
+All user-owned rows carry `userId`. Every query and mutation must filter by the authenticated user. Never trust a `userId` sent from the client.
+
+### Credits and billing invariants
+
+- A user starts with **5,000** credits. Pro is **10,000** credits ($10/month).
+- Chat deducts credits per assistant reply. Do not allow a reply to land without a successful deduction.
+- Stripe webhook handling must be **idempotent**: `stripeSessions.sessionId` is the dedupe key. Never grant credits twice for one session.
+- Never trust a client-sent amount or plan. Read the Stripe session server-side.
+- Never trigger a real payment, top-up, or subscription change to test a flow. Use Stripe test mode and fixtures.
+
+### API routes
+
+`app/api/**` are serverless handlers. Keep secrets server-side only. Validate the incoming body before touching Stripe, Convex, or Eden AI. Return typed JSON and a correct status code.
+
+## Conventions
+
+- **TypeScript strict.** No `any` in new code. Prefer `type`/`interface` at module scope; no default exports for components.
+- **Server vs client.** Add `'use client'` only where state, effects, or browser APIs are needed. Keep marketing pages server-rendered.
+- **Convex.** Schema changes go in `convex/schema.ts`; add an index for every new query shape. Use `v.*` validators for every argument. Prefer one mutation per intent over a generic `update`.
+- **Styling.** Tailwind utilities plus shadcn primitives. Reuse `cn()` and existing tokens; no raw hex values, no gradients unless the existing design already uses them.
+- **Secrets.** `.env.local` only, never committed. Never log tokens, API keys, or full user records.
+- **Copy.** Prefer no extra UI prose. When text is required: short, plain, no AI tells, no em dashes.
+- **Docs.** The README is the product source of truth. Update it when behavior, env vars, routes, or scripts change.
+
+## Don'ts
+
+- Do not add a second backend, ORM, or database. Convex is the data layer.
+- Do not add tRPC, Drizzle, Prisma, Supabase, or a Python service.
+- Do not move auth off Google OAuth without an explicit decision.
+- Do not store access tokens anywhere except the existing client storage path.
+- Do not send a Stripe price, amount, or customer id from the client and trust it.
+- **Production deploys and migrations without unlock.** Never run or recommend `vercel --prod`, `convex deploy`, or a production Stripe operation unless the user said **`crewwave`** in the same message.
+- Do not attribute commits to Cursor, Claude, Codex, OpenCode, or any AI tool.
+
+## Agent tooling
+
+| Provider    | Entry point                                           |
+| ----------- | ----------------------------------------------------- |
+| Codex       | this file + `.codex/README.md`                        |
+| Cursor      | this file + `.cursor/rules/README.md`                 |
+| Claude Code | `CLAUDE.md` (imports this file) + `.claude/README.md` |
+| OpenCode    | this file + `.opencode/README.md`                     |
+
+Setup: `npm run setup:ai-tooling`. Drift: `npm run check:ai-tooling-sync`.
+MCP servers: `context7`, `markitdown`, `playwright`.
+
 ## Global agent skills
 
-This machine has 159 shared skills in `~/.agents/skill-library` (Claude Code, Cursor,
-Codex and OpenCode all read them). Only five behaviour skills are always visible.
-For anything else, open `~/.agents/skill-library/agent-skills-index/SKILL.md`, find the
-skill that fits, then read `~/.agents/skill-library/<skill>/SKILL.md`.
-Manage with `~/.agents/bin/agent-stack.sh`. Repo skills and rules always win.
-
+This machine has a shared library at `~/.agents/skill-library` that every provider reads. Only five behaviour skills are always visible. For anything else, open `~/.agents/skill-library/agent-skills-index/SKILL.md`, find the skill, then read it. Repo skills and rules always win.

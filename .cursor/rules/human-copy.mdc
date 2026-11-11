@@ -1,0 +1,12 @@
+---
+description: Short, plain, production-grade user-facing strings
+alwaysApply: true
+---
+
+# Human copy
+
+Any new user-facing string must be short, plain, and free of AI tells.
+
+Banned: em dash, "seamless", "robust", "leverage", "empower", "unlock", "elevate", "delight", tutor voice ("This lets you…", "Simply…"), hype, emoji in app UI.
+
+Buttons are 1–3 words. Labels are 1–4 words. Errors say what happened and the next step. Cut 30% before shipping.

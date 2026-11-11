@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      { "command": ".cursor/hooks/session-docs-sync-reminder.sh", "timeout": 5 }
+    ],
+    "afterFileEdit": [
+      { "command": ".cursor/hooks/format-edited-file.sh", "timeout": 15 },
+      { "command": ".cursor/hooks/check-stack-terminology.sh", "timeout": 5 },
+      { "command": ".cursor/hooks/remind-docs-on-code-edit.sh", "timeout": 5 }
+    ],
+    "beforeShellExecution": [
+      { "command": ".cursor/hooks/guard-shell.sh", "timeout": 5 }
+    ],
+    "preToolUse": [
+      {
+        "command": ".cursor/hooks/guard-shipped-migrations.sh",
+        "matcher": "StrReplace",
+        "timeout": 5
+      }
+    ]
+  }
+}

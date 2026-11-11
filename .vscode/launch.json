@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Next.js: Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Dev: Next.js + Chrome",
+      "configurations": ["Next.js: Chrome"],
+      "preLaunchTask": "Dev: Next.js"
+    }
+  ]
+}

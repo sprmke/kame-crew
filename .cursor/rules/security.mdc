@@ -1,0 +1,14 @@
+---
+description: Server-side secrets, auth checks, and input validation
+globs: "app/api/**,convex/**,lib/**,services/**"
+alwaysApply: false
+---
+
+# Security
+
+- Secrets stay in `app/api/**` or Convex server functions. Never import `process.env.SECRET` into a client component.
+- Validate every request body before touching Stripe, Eden AI, or a Convex write.
+- Every user-owned Convex query filters by the authenticated user. Never accept a `userId` from the client.
+- Never log tokens, API keys, full user records, or prompt content that may contain personal data.
+- Return a specific status code: 400 for bad input, 401 unauthenticated, 403 wrong user, 500 unexpected.
+- Do not add a permissive CORS header to fix a local error.

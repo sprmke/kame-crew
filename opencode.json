@@ -1,0 +1,62 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    ".cursor/rules/project-context.mdc",
+    ".cursor/rules/ai-usage.mdc",
+    ".cursor/rules/documentation-maintenance.mdc",
+    ".cursor/rules/ui-minimal-copy.mdc",
+    ".cursor/rules/human-copy.mdc",
+    ".cursor/rules/git-commits.mdc",
+    ".cursor/rules/no-prod-deploy.mdc",
+    ".cursor/rules/markitdown-mcp.mdc",
+    ".cursor/rules/security.mdc"
+  ],
+  "skills": [".agent/skills", ".agents/skills"],
+  "formatter": true,
+  "experimental": {
+    "todo": true
+  },
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "local",
+        "command": ["npx", "-y", "@upstash/context7-mcp"]
+      },
+      "markitdown": {
+        "type": "local",
+        "command": ["markitdown-mcp"]
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp@latest"]
+      }
+    }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf /", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf /*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf ~", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf ~/*", "effect": "deny" },
+    { "action": "shell", "resource": "*vercel --prod*", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "*vercel deploy --prod*",
+      "effect": "deny"
+    },
+    { "action": "shell", "resource": "*convex deploy*", "effect": "deny" },
+    { "action": "shell", "resource": "*drop table*", "effect": "ask" },
+    { "action": "shell", "resource": "*DROP TABLE*", "effect": "ask" },
+    { "action": "shell", "resource": "*push --force*", "effect": "ask" },
+    { "action": "shell", "resource": "*push -f*", "effect": "ask" },
+    { "action": "shell", "resource": "*crewwave*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    {
+      "action": "external_directory",
+      "resource": "~/.agents/*",
+      "effect": "allow"
+    },
+    { "action": "skill", "resource": "*", "effect": "allow" }
+  ]
+}

@@ -1,0 +1,15 @@
+---
+description: Next.js 15 App Router conventions for this repo
+globs: "app/**/*.tsx,app/**/*.ts,components/**/*.tsx"
+alwaysApply: false
+---
+
+# Next.js App Router
+
+- Server Components by default. Add `'use client'` only for state, effects, event handlers, or browser APIs.
+- Do not fetch Convex data in a Server Component when the existing pattern uses a Convex hook.
+- Page files stay thin: compose feature components, do not hold large JSX trees.
+- Route handlers in `app/api/**/route.ts` export `GET` / `POST` and return `NextResponse.json`.
+- Use the `@/` path alias. No deep relative chains.
+- Keep metadata in `metadata` exports, not in client components.
+- Images use `next/image`; fonts use `next/font`.

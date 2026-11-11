@@ -1,0 +1,27 @@
+---
+description: Kame Crew stack, where to edit, and non-negotiables
+alwaysApply: true
+---
+
+# Kame Crew — project context
+
+Read `AGENTS.md` first. It is the canonical brief for every provider.
+
+- Next.js 15 App Router + React 18 + TypeScript + Tailwind 3 + shadcn/ui.
+- Convex owns data and real-time queries. `convex/schema.ts` is the schema.
+- Google OAuth for auth. Eden AI for chat. Stripe for credits and Pro.
+- **npm is canonical** (`package-lock.json`). Ignore `bun.lock` and `pnpm-lock.yaml`.
+- No test runner exists. Verify with `npm run lint` and `npm run build`.
+
+Where to edit:
+
+| Concern            | Path                                    |
+| ------------------ | --------------------------------------- |
+| Pages and layouts  | `app/`                                  |
+| API route handlers | `app/api/`                              |
+| Data model         | `convex/schema.ts`                      |
+| Queries/mutations  | `convex/*.ts`                           |
+| Client API calls   | `services/`                             |
+| Shared UI          | `components/ui/`, `components/common/`  |
+| Marketing sections | `components/landing/`, `components/magicui/` |
+| Auth/session state | `context/AuthContext.tsx`               |
