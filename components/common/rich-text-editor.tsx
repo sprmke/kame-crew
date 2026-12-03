@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
-import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
-import Underline from '@tiptap/extension-underline';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
@@ -84,11 +82,12 @@ export function RichTextEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
-      }),
-      Underline,
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: { class: 'text-primary underline underline-offset-2' },
+        link: {
+          openOnClick: false,
+          HTMLAttributes: {
+            class: 'text-primary underline underline-offset-2',
+          },
+        },
       }),
       Placeholder.configure({ placeholder }),
     ],

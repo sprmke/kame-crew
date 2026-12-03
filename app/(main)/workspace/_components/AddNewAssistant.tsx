@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -117,6 +118,9 @@ function AddNewAssistant({
       <DialogContent className="max-w-[min(94vw,72rem)] gap-0 p-0 [&>button]:hidden">
         <DialogHeader className="flex flex-row items-center justify-between gap-4 space-y-0 border-b border-border/40 px-7 py-5">
           <DialogTitle className="text-xl">Add Companion</DialogTitle>
+          <DialogDescription className="sr-only">
+            Choose a suggested companion or start from scratch.
+          </DialogDescription>
           <DialogClose asChild>
             <button
               type="button"
