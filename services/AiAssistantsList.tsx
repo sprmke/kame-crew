@@ -80,7 +80,7 @@ export const aiAssistantsList = [
       'Why is my React component not rendering?',
       'Can you help debug this JavaScript error?',
       'How do I fix a syntax error in Python?',
-      'My API request is failing—what could be the issue?',
+      'My API request is failing. What could be the issue?',
     ],
   },
   {

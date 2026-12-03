@@ -8,11 +8,7 @@ export interface SparklesTextProps extends ComponentPropsWithoutRef<'span'> {
   text: string;
 }
 
-export function SparklesText({
-  text,
-  className,
-  ...props
-}: SparklesTextProps) {
+export function SparklesText({ text, className, ...props }: SparklesTextProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);

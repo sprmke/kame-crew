@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('Error creating checkout session:', error);
     return NextResponse.json(
-      { error: 'Failed to create checkout session' },
+      { error: 'Could not start checkout' },
       { status: 500 }
     );
   }

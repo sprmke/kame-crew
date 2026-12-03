@@ -5,7 +5,7 @@ Single always-loaded context for every AI tool on this repo: Codex, Cursor, Clau
 
 ## What this is
 
-**Kame Crew / AI Companion** — a web app for building a personal team of AI assistants. Users pick curated companions or create their own, chat in a three-panel workspace, spend token credits, and upgrade with Stripe. Real-time data lives in Convex. Chat is proxied through Eden AI.
+**KameCrew** — a web app for building a personal team of companions. Users pick curated companions or create their own, chat in a three-panel workspace, spend token credits, and upgrade with Stripe. Real-time data lives in Convex. Chat is proxied through Eden AI.
 
 Stack: **Next.js 15 App Router + React 18 + TypeScript + Tailwind 3 + shadcn/ui**. Backend and database: **Convex** (queries, mutations, schema in `convex/`). Auth: **Google OAuth** via `@react-oauth/google`. AI: **Eden AI** (`/api/eden-ai-model`). Payments: **Stripe** Checkout plus `/api/webhook`. Hosting: Vercel.
 

@@ -28,10 +28,7 @@ export function UserAccountSummary({
 
   if (!user) {
     return (
-      <UserAccountSummarySkeleton
-        collapsed={collapsed}
-        className={className}
-      />
+      <UserAccountSummarySkeleton collapsed={collapsed} className={className} />
     );
   }
 
@@ -40,7 +37,7 @@ export function UserAccountSummary({
       <button
         type="button"
         onClick={onClick}
-        title={`${user.name} — ${used.toLocaleString()} / ${maxTokens.toLocaleString()} tokens — ${planLabel} plan`}
+        title={`${user.name}, ${used.toLocaleString()} of ${maxTokens.toLocaleString()} tokens, ${planLabel} plan`}
         className={cn(
           'mx-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/40 bg-muted/40 text-primary transition-all hover:border-primary/30 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           className
@@ -72,7 +69,7 @@ export function UserAccountSummary({
       <div className="flex items-center justify-between rounded-lg border border-border/40 bg-muted/20 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5">
           <Crown className="h-3.5 w-3.5 text-chart-5" />
-          <span className="text-xs font-semibold">Current Plan</span>
+          <span className="text-xs font-semibold">Current plan</span>
         </div>
         <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
           {planLabel}

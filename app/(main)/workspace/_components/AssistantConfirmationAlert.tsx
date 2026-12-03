@@ -32,8 +32,8 @@ function ConfirmationAlert({ children, OnDelete }: ConfirmationAlertProps) {
             </AlertDialogTitle>
           </div>
           <AlertDialogDescription className="text-left leading-relaxed">
-            This action cannot be undone. Custom settings and conversation
-            context for this companion will be permanently removed.
+            This removes the companion and its chat history. You can&apos;t undo
+            this.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2 sm:gap-3">
@@ -42,7 +42,7 @@ function ConfirmationAlert({ children, OnDelete }: ConfirmationAlertProps) {
             className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
             onClick={OnDelete}
           >
-            Delete Companion
+            Delete companion
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

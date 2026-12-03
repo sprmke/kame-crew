@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Fragment, useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 
 import Image from 'next/image';
 
@@ -25,6 +25,7 @@ import type { AiAssistants } from '@/app/(main)/types';
 import UserProfile from '@/app/(main)/workspace/_components/UserProfile';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { normalizeAssistantText } from '@/lib/text';
 
 function AssistantList({
   mobile = false,
@@ -74,17 +75,19 @@ function AssistantList({
         return;
       }
 
-      setAssistants(loadedAssistants);
+      const normalizedAssistants = loadedAssistants.map(normalizeAssistantText);
+
+      setAssistants(normalizedAssistants);
 
       if (reselect || !assistant) {
-        setAssistant(loadedAssistants[0]);
+        setAssistant(normalizedAssistants[0]);
         return;
       }
 
-      const stillSelected = loadedAssistants.find(
+      const stillSelected = normalizedAssistants.find(
         (item) => item._id === assistant._id
       );
-      setAssistant(stillSelected ?? loadedAssistants[0]);
+      setAssistant(stillSelected ?? normalizedAssistants[0]);
     } catch (error) {
       console.error('Failed to load companions:', error);
     }
@@ -108,16 +111,14 @@ function AssistantList({
         <Button
           className={cn(
             'rounded-2xl shadow-soft',
-            collapsed && !mobile
-              ? 'h-11 w-11 shrink-0 p-0'
-              : 'h-11 w-full'
+            collapsed && !mobile ? 'h-11 w-11 shrink-0 p-0' : 'h-11 w-full'
           )}
-          title="Add New Companion"
+          title="Add Companion"
         >
           {collapsed && !mobile ? (
             <Plus className="h-5 w-5" />
           ) : (
-            '+ Add New Companion'
+            '+ Add Companion'
           )}
         </Button>
       </AddNewAssistant>
@@ -127,7 +128,7 @@ function AssistantList({
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-10"
-            placeholder="Search companions..."
+            placeholder="Search companions"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -141,75 +142,75 @@ function AssistantList({
         )}
       >
         {filteredAssistants.map((_assistant, index) => (
-            <BlurFade key={index} delay={0.25 + index * 0.05} inView>
-              <div
-                role="button"
-                tabIndex={0}
-                title={
-                  collapsed && !mobile
-                    ? `${_assistant.name} — ${_assistant.title}`
-                    : undefined
-                }
-                className={cn(
-                  'flex cursor-pointer items-center rounded-2xl border border-transparent transition-all duration-200 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  collapsed && !mobile
-                    ? 'mx-auto min-h-0 w-11 justify-center p-0.5'
-                    : 'min-h-[68px] gap-3.5 px-3 py-3',
-                  _assistant.id === assistant?.id &&
-                    (collapsed && !mobile
-                      ? 'nav-item-active rounded-xl p-1'
-                      : 'nav-item-active')
-                )}
-                onClick={() => {
+          <BlurFade key={index} delay={0.25 + index * 0.05} inView>
+            <div
+              role="button"
+              tabIndex={0}
+              title={
+                collapsed && !mobile
+                  ? `${_assistant.name}, ${_assistant.title}`
+                  : undefined
+              }
+              className={cn(
+                'flex cursor-pointer items-center rounded-2xl border border-transparent transition-all duration-200 hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                collapsed && !mobile
+                  ? 'mx-auto min-h-0 w-11 justify-center p-0.5'
+                  : 'min-h-[68px] gap-3.5 px-3 py-3',
+                _assistant.id === assistant?.id &&
+                  (collapsed && !mobile
+                    ? 'nav-item-active rounded-xl p-1'
+                    : 'nav-item-active')
+              )}
+              onClick={() => {
+                setAssistant(_assistant);
+                onCompanionSelect?.();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
                   setAssistant(_assistant);
                   onCompanionSelect?.();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setAssistant(_assistant);
-                    onCompanionSelect?.();
-                  }
-                }}
-              >
-                <Image
-                  src={_assistant.image}
-                  alt={_assistant.name}
-                  width={48}
-                  height={48}
-                  className={cn(
-                    'shrink-0 rounded-xl object-cover ring-2',
-                    collapsed && !mobile ? 'h-10 w-10' : 'h-12 w-12',
-                    _assistant.id === assistant?.id
-                      ? 'ring-primary/35'
-                      : 'ring-border/40'
-                  )}
-                />
-                {(!collapsed || mobile) && (
-                  <div className="min-w-0 flex-1 space-y-0.5 py-0.5">
-                    <h2
-                      className={cn(
-                        'truncate text-[15px] font-bold leading-tight',
-                        _assistant.id === assistant?.id && 'text-primary'
-                      )}
-                    >
-                      {_assistant.name}
-                    </h2>
-                    <p
-                      className={cn(
-                        'truncate text-sm leading-snug',
-                        _assistant.id === assistant?.id
-                          ? 'text-primary/70'
-                          : 'text-muted-foreground'
-                      )}
-                    >
-                      {_assistant.title}
-                    </p>
-                  </div>
+                }
+              }}
+            >
+              <Image
+                src={_assistant.image}
+                alt={_assistant.name}
+                width={48}
+                height={48}
+                className={cn(
+                  'shrink-0 rounded-xl object-cover ring-2',
+                  collapsed && !mobile ? 'h-10 w-10' : 'h-12 w-12',
+                  _assistant.id === assistant?.id
+                    ? 'ring-primary/35'
+                    : 'ring-border/40'
                 )}
-              </div>
-            </BlurFade>
-          ))}
+              />
+              {(!collapsed || mobile) && (
+                <div className="min-w-0 flex-1 space-y-0.5 py-0.5">
+                  <h2
+                    className={cn(
+                      'truncate text-[15px] font-bold leading-tight',
+                      _assistant.id === assistant?.id && 'text-primary'
+                    )}
+                  >
+                    {_assistant.name}
+                  </h2>
+                  <p
+                    className={cn(
+                      'truncate text-sm leading-snug',
+                      _assistant.id === assistant?.id
+                        ? 'text-primary/70'
+                        : 'text-muted-foreground'
+                    )}
+                  >
+                    {_assistant.title}
+                  </p>
+                </div>
+              )}
+            </div>
+          </BlurFade>
+        ))}
       </div>
 
       <UserAccountSummary

@@ -79,9 +79,9 @@ function SignIn() {
         <div className="mx-auto mb-6 flex justify-center">
           <Logo size="lg" showIcon gradient />
         </div>
-        <h2 className="text-2xl font-bold tracking-tight">Welcome back</h2>
+        <h2 className="text-2xl font-bold tracking-tight">Sign in</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in to access your AI companions and workspace.
+          Use your Google account to open your workspace.
         </p>
 
         <Button

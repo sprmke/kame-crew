@@ -113,7 +113,7 @@ export function PaymentSuccessModal() {
             );
           } else {
             toast.error(
-              'Payment received, but tokens could not be applied. Please refresh or contact support.'
+              'Payment received, but tokens were not added. Refresh the page or contact support.'
             );
           }
         } else {
@@ -132,7 +132,9 @@ export function PaymentSuccessModal() {
         }
       } catch (error) {
         console.error('Error syncing after payment:', error);
-        toast.error('There was an issue applying your payment.');
+        toast.error(
+          'Could not apply your payment. Try again or contact support.'
+        );
       }
 
       setIsSyncing(false);
@@ -164,16 +166,16 @@ export function PaymentSuccessModal() {
 
             <div className="space-y-2">
               <DialogTitle className="text-center text-2xl font-bold tracking-tight">
-                Payment Successful!
+                Payment successful
               </DialogTitle>
               <DialogDescription className="mx-auto max-w-[16rem] text-center text-sm leading-relaxed text-muted-foreground">
                 {isSyncing
                   ? isTopup
-                    ? 'Applying your token top-up…'
-                    : 'Activating your Pro plan…'
+                    ? 'Adding your tokens...'
+                    : 'Activating Pro...'
                   : isTopup
-                    ? 'Your tokens are ready. Pick up the conversation where you left off.'
-                    : 'Welcome to Pro! More tokens and model access are now unlocked.'}
+                    ? 'Your tokens are ready. Start chatting.'
+                    : 'Pro is active. You have more tokens and can pick any model.'}
               </DialogDescription>
             </div>
           </DialogHeader>

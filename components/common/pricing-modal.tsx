@@ -14,7 +14,7 @@ import {
 import { useUpgradeCheckout } from '@/hooks/use-upgrade-checkout';
 
 const proFeatures = [
-  'Switch between AI models per companion',
+  'Switch models for each companion',
   '10,000 tokens per month',
   'Priority model access',
   'Everything in Free',
@@ -34,7 +34,7 @@ export function PricingModal({
   open,
   onOpenChange,
   title = 'Upgrade to Pro',
-  description = 'Model selection and priority access are included with Pro. Upgrade to choose different AI providers for each companion.',
+  description = 'Model choice is a Pro feature. Upgrade to pick a model for each companion.',
   layer = 'elevated',
 }: PricingModalProps) {
   const { isPro, isLoading, startCheckout } = useUpgradeCheckout();
@@ -57,10 +57,10 @@ export function PricingModal({
               </div>
               <div className="min-w-0">
                 <p className="text-lg font-bold leading-tight text-foreground">
-                  Pro Plan
+                  Pro plan
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Unlock models &amp; priority access
+                  Choose any model and get priority access
                 </p>
               </div>
             </div>
@@ -69,18 +69,20 @@ export function PricingModal({
                 $10
               </span>
               <span className="ml-0.5 text-sm font-medium text-muted-foreground">
-                /mo
+                per month
               </span>
             </div>
           </div>
 
           <ul className="mt-4">
             {proFeatures.map((feature) => (
-              <li key={feature} className="flex items-center gap-2 text-sm">
-                <span className="icon-well-sm shrink-0 bg-chart-2/12 text-chart-2">
-                  <Check className="h-3.5 w-3.5" />
+              <li key={feature} className="flex items-start gap-3 text-sm">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-chart-2/12 text-chart-2">
+                  <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
-                <span className="text-muted-foreground">{feature}</span>
+                <span className="leading-5 text-muted-foreground">
+                  {feature}
+                </span>
               </li>
             ))}
           </ul>
@@ -93,7 +95,7 @@ export function PricingModal({
             onClick={startCheckout}
           >
             {isPro ? (
-              'You are on Pro'
+              "You're on Pro"
             ) : (
               <>
                 <WalletCardsIcon />
@@ -105,7 +107,7 @@ export function PricingModal({
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          Free plan includes Gemini 2.0 Flash for all companions.
+          Free includes Gemini 2.5 Flash for every companion.
         </p>
       </DialogContent>
     </Dialog>

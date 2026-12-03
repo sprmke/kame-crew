@@ -14,8 +14,8 @@ export function VideoSection() {
             See it in motion
           </h2>
           <p className="mt-5 text-lg text-muted-foreground">
-            Explore the live workspace UI, then watch a short walkthrough of
-            companions, chat, and customization in action.
+            See the workspace, then watch a short walkthrough of companions,
+            chat, and customization.
           </p>
         </ScrollReveal>
 

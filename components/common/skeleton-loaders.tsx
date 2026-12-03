@@ -16,7 +16,10 @@ export function SkeletonText({
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton
           key={i}
-          className={cn('h-3.5', i === lines - 1 && lines > 1 ? 'w-4/5' : 'w-full')}
+          className={cn(
+            'h-3.5',
+            i === lines - 1 && lines > 1 ? 'w-4/5' : 'w-full'
+          )}
         />
       ))}
     </div>
@@ -59,7 +62,11 @@ export function CompanionListSkeleton({
   );
 }
 
-export function UserChipSkeleton({ collapsed = false }: { collapsed?: boolean }) {
+export function UserChipSkeleton({
+  collapsed = false,
+}: {
+  collapsed?: boolean;
+}) {
   if (collapsed) {
     return <Skeleton className="mx-auto h-9 w-9 rounded-full" />;
   }
@@ -193,7 +200,11 @@ export function SettingsPanelSkeleton({ className }: { className?: string }) {
   );
 }
 
-export function ChatTypingSkeleton({ assistantImage }: { assistantImage?: string }) {
+export function ChatTypingSkeleton({
+  assistantImage,
+}: {
+  assistantImage?: string;
+}) {
   return (
     <div className="mb-4 flex w-full min-w-0 justify-start">
       <div className="flex w-full min-w-0 gap-3">
@@ -225,7 +236,7 @@ export function ChatThinkingIndicator({
         {assistantImage ? (
           <Image
             src={assistantImage}
-            alt="Assistant"
+            alt="Companion"
             width={44}
             height={44}
             className="h-11 w-11 shrink-0 rounded-xl object-cover ring-2 ring-primary/15"
@@ -281,9 +292,7 @@ function ChatBubbleSkeleton({
         </div>
       ) : (
         <div className="flex w-full min-w-0 gap-3">
-          {withAvatar && (
-            <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
-          )}
+          {withAvatar && <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />}
           <div className="min-w-0 flex-1 space-y-2.5 rounded-2xl rounded-bl-md border border-border/40 bg-muted/50 px-4 py-3.5">
             {lineWidths.map((width, i) => (
               <Skeleton key={i} className="h-3" style={{ width }} />
@@ -295,11 +304,7 @@ function ChatBubbleSkeleton({
   );
 }
 
-export function ConversationSkeleton({
-  className,
-}: {
-  className?: string;
-}) {
+export function ConversationSkeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
@@ -315,10 +320,7 @@ export function ConversationSkeleton({
         lineWidths={['100%', '92%', '80%', '60%']}
       />
       <ChatBubbleSkeleton align="right" lineWidths={['7rem']} />
-      <ChatBubbleSkeleton
-        align="left"
-        lineWidths={['96%', '88%', '70%']}
-      />
+      <ChatBubbleSkeleton align="left" lineWidths={['96%', '88%', '70%']} />
     </div>
   );
 }

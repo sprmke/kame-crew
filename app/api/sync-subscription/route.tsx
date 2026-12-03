@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('Error syncing subscription:', error);
     return NextResponse.json(
-      { error: 'Failed to sync subscription' },
+      { error: 'Could not sync the subscription' },
       { status: 500 }
     );
   }

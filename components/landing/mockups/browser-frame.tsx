@@ -9,8 +9,8 @@ interface BrowserFrameProps {
 }
 
 function previewUrl(path: string) {
-  if (path === 'home') return 'aicompanion.app';
-  return `aicompanion.app/${path}`;
+  if (path === 'home') return 'kamecrew.app';
+  return `kamecrew.app/${path}`;
 }
 
 export function BrowserFrame({

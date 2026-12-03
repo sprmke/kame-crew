@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('Error processing AI request:', error);
     return NextResponse.json(
-      { error: 'Unable to reach the AI provider. Please try again.' },
+      { error: 'Could not reach the AI provider. Try again.' },
       { status: 503 }
     );
   }

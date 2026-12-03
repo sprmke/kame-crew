@@ -25,7 +25,7 @@ const tabs = [
   {
     id: 'chat',
     label: 'Chat',
-    description: 'Natural conversations with markdown and smart suggestions.',
+    description: 'Chat with markdown, suggestions, and image attachments.',
     component: ChatPreview,
   },
 ] as const;
@@ -42,11 +42,11 @@ export function AppShowcase() {
         <ScrollReveal className="mx-auto max-w-2xl text-center">
           <p className="section-eyebrow">Product Tour</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-            See AI Companion in action
+            See KameCrew in action
           </h2>
           <p className="mt-5 text-lg text-muted-foreground">
-            Browse real app screens and see how your team of AI assistants comes
-            together in one beautiful workspace.
+            Browse real app screens and see how your companions work together in
+            one workspace.
           </p>
         </ScrollReveal>
 

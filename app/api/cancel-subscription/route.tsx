@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       subscription,
-      message: 'Subscription will be canceled at the end of the current period',
+      message: 'Your plan will cancel at the end of this billing period',
     });
   } catch (error) {
     console.error('Error canceling subscription:', error);
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     const message =
       error instanceof Stripe.errors.StripeError
         ? error.message
-        : 'Failed to cancel subscription';
+        : 'Could not cancel the subscription';
 
     return NextResponse.json({ error: message }, { status: 500 });
   }

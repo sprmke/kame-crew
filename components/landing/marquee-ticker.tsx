@@ -1,33 +1,3 @@
-const models = [
-  'Gemini 2.0',
-  'GPT-4',
-  'Claude',
-  'Mistral',
-  'Custom Instructions',
-  'Multi-Companion',
-  'Markdown Chat',
-  'Smart Suggestions',
-];
-
-export function MarqueeTicker() {
-  const items = [...models, ...models];
-
-  return (
-    <div className="overflow-hidden border-y border-border/40 bg-muted/20 py-4">
-      <div className="landing-ticker flex w-max gap-8">
-        {items.map((item, i) => (
-          <span
-            key={`${item}-${i}`}
-            className="whitespace-nowrap text-sm font-semibold text-muted-foreground"
-          >
-            {item}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function LogoMarquee() {
   const tags = [
     'Code Writer',

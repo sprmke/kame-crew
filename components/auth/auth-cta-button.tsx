@@ -41,9 +41,7 @@ export function AuthCtaButton({
     );
   }
 
-  const label = isAuthenticated
-    ? (authLabel ?? primaryLabel)
-    : guestLabel;
+  const label = isAuthenticated ? (authLabel ?? primaryLabel) : guestLabel;
 
   return (
     <Link href={primaryHref} className="inline-flex">

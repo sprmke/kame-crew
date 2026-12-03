@@ -1,18 +1,22 @@
-# AI Companion
+<p align="center">
+  <img src="./public/brand/kame-crew-icon-512.png" alt="KameCrew" width="88" />
+</p>
 
-**A modern web app for building a personal team of AI assistants — each with its own personality, instructions, and workspace.**
+# KameCrew
 
-Pick curated companions (fitness coach, code writer, tutor, and more) or create your own from scratch. Chat in a polished three-panel workspace, track token usage, and upgrade to Pro via Stripe. Built with **Next.js 15**, **Convex**, **Google sign-in**, and **Eden AI** for multi-model chat.
+**A web app for building a personal team of companions, each with its own personality, instructions, and workspace.**
+
+Pick curated companions or create your own. Chat in a three-panel workspace, track token usage, and upgrade to Pro with Stripe. Built with **Next.js 15**, **Convex**, **Google sign-in**, and **Eden AI** for multi-model chat.
 
 <p align="center">
-  <img src="./docs/screenshots/preview.gif" alt="AI Companion — landing hero with companion carousel demo" width="900" />
+  <img src="./docs/screenshots/landing-hero.png" alt="KameCrew landing page" width="900" />
 </p>
 
 <p align="center">
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#tech-stack">Tech Stack</a> ·
-  <a href="#getting-started">Getting Started</a>
+  <a href="#documentation">Documentation</a>
 </p>
 
 <p align="center">
@@ -23,6 +27,7 @@ Pick curated companions (fitness coach, code writer, tutor, and more) or create 
   <img src="https://img.shields.io/badge/Convex-Backend-000?style=flat-square" alt="Convex" />
   <img src="https://img.shields.io/badge/Eden_AI-API-7C3AED?style=flat-square" alt="Eden AI" />
   <img src="https://img.shields.io/badge/Stripe-Payments-635bff?style=flat-square&logo=stripe" alt="Stripe" />
+  <img src="https://img.shields.io/badge/PWA-Ready-5A0FC8?style=flat-square" alt="PWA" />
   <img src="https://img.shields.io/badge/Vercel-000?style=flat-square&logo=vercel" alt="Vercel" />
   <img src="https://img.shields.io/badge/Google-OAuth-4285F4?style=flat-square&logo=google" alt="Google OAuth" />
 </p>
@@ -31,65 +36,104 @@ Pick curated companions (fitness coach, code writer, tutor, and more) or create 
 
 ## Features
 
-### AI companions
+### Companions
 
-- **12+ curated personas** — fitness coach, grammar fixer, email writer, code writer, tutor, and more
-- **Custom companions** — name, title, avatar, and instructions
-- **Onboarding flow** — multi-select companions when you first sign in
-- **Per-companion settings** — model selection and instruction editing (UI ready; some fields gated in current build)
+- **10 curated companions** covering fitness, writing, email, code, tutoring, finance, and more
+- **Custom companions** with a name, title, avatar, and instructions
+- **Multi-select onboarding** when you first sign in
+- **Per-companion settings** for instructions, starter suggestions, and model choice on Pro
 
 ### Workspace
 
-- **Three-panel layout** (desktop): companion list · chat · settings
-- **Mobile shell** with bottom navigation — Companions, Chat, Settings
-- **Markdown chat** with suggestion chips on empty state
-- **Search** companions by name or title
-- Active companion highlight with gradient nav styling
+- **Three-panel desktop layout**: companion list, chat, and settings
+- **Mobile shell** with Companions, Chat, and Settings tabs
+- **Markdown chat** with code blocks and copy buttons
+- **Suggestion chips** on the empty chat screen
+- **Chat history** with per-chat delete
+- Search companions by name or title
+- Active companion highlight across the sidebar and settings panel
 
-### AI & models
+### AI and models
 
-- Chat powered by **[Eden AI](https://www.edenai.co/)** (`/api/eden-ai-model`)
-- Model options include **Gemini 2.0 Flash**, **GPT-4o mini**, **GPT-3.5 Turbo**, **Mistral**, and **Claude 3.5 Haiku**
-- Token usage deducted from user credits per assistant reply
+- Chat through **[Eden AI](https://www.edenai.co/)** (`/api/eden-ai-model`)
+- **Gemini 2.5 Flash**, **GPT-4o mini**, **GPT-3.5 Turbo**, **Mistral Pixtral Large**, and **Claude Haiku 4.5**
+- Token usage tracked and deducted per companion reply
 
-### Authentication & billing
+### Authentication and billing
 
-- **Sign in with Google** via `@react-oauth/google` — access token stored in `localStorage`
-- User records in **Convex** (`users`, `userAiAssistants`)
-- **Free plan:** 5,000 tokens · **Pro plan:** 10,000 tokens ($10/month via Stripe Checkout)
-- Stripe webhooks update credits and subscription state
-- Profile modal: usage progress bar, upgrade, cancel subscription
+- **Sign in with Google** through `@react-oauth/google`
+- User records and credits in **Convex**
+- **Free plan** with 5,000 tokens
+- **Pro plan** with 10,000 tokens a month for $10
+- **Stripe Checkout**, webhooks, one-time top-ups, and subscription cancel
+- Profile modal with usage, current plan, upgrade, and cancel
 
 ### Marketing site
 
-- Full **landing page**: hero, stats, product tour, video demo, features, dark section, philosophy, pricing, testimonials, CTA
-- Scroll-reveal animations, mesh gradients, and violet/cyan design system
-- **Light / dark mode** via `next-themes`
-- Public `/` route — app routes require sign-in
+- Full landing page: hero, product tour, video walkthrough, features, design principles, philosophy, pricing, reviews, and CTA
+- **Light and dark mode**
+- **PWA manifest**, app icons, maskable icons, and Apple touch icons
+- Public `/` route. App routes require sign-in
 
 ---
 
 ## Screenshots
 
-|                         Landing                          |                    Companions onboarding                    |
-| :------------------------------------------------------: | :---------------------------------------------------------: |
-| ![Landing page](./docs/screenshots/landing-page.png) | ![Assistants onboarding](./docs/screenshots/assistants.png) |
+### Marketing
+
+|                     Landing                     |                        Light mode                        |
+| :---------------------------------------------: | :------------------------------------------------------: |
+| ![Landing](./docs/screenshots/landing-hero.png) | ![Light mode](./docs/screenshots/landing-hero-light.png) |
+
+|                       Features                       |                       Product tour                       |
+| :--------------------------------------------------: | :------------------------------------------------------: |
+| ![Features](./docs/screenshots/landing-features.png) | ![Product tour](./docs/screenshots/landing-showcase.png) |
+
+|                      Pricing                       |                         Reviews                         |
+| :------------------------------------------------: | :-----------------------------------------------------: |
+| ![Pricing](./docs/screenshots/landing-pricing.png) | ![Reviews](./docs/screenshots/landing-testimonials.png) |
+
+|                  Design principles                   |                  Video walkthrough                   |
+| :--------------------------------------------------: | :--------------------------------------------------: |
+| ![Design](./docs/screenshots/landing-principles.png) | ![Walkthrough](./docs/screenshots/landing-video.png) |
+
+|                      Our philosophy                      |
+| :------------------------------------------------------: |
+| ![Philosophy](./docs/screenshots/landing-philosophy.png) |
+
+|                  Sign in                   |                 Final CTA                  |
+| :----------------------------------------: | :----------------------------------------: |
+| ![Sign in](./docs/screenshots/sign-in.png) | ![CTA](./docs/screenshots/landing-cta.png) |
+
+### Onboarding
+
+|                Choose companions                 |                   Selected companions                   |
+| :----------------------------------------------: | :-----------------------------------------------------: |
+| ![Onboarding](./docs/screenshots/assistants.png) | ![Selected](./docs/screenshots/assistants-selected.png) |
 
 ### Workspace
 
-|                Empty chat state                |                      Active conversation                       |
-| :--------------------------------------------: | :------------------------------------------------------------: |
-| ![Workspace](./docs/screenshots/workspace.png) | ![Chat conversation](./docs/screenshots/chat-conversation.png) |
+|                      Empty chat                      |              Active conversation               |
+| :--------------------------------------------------: | :--------------------------------------------: |
+| ![Workspace](./docs/screenshots/workspace-empty.png) | ![Chat](./docs/screenshots/workspace-chat.png) |
 
-|        Chat with suggestions         |
-| :----------------------------------: |
-| ![Chat](./docs/screenshots/chat.png) |
+|                     Chat history                     |                       Mobile chat                       |
+| :--------------------------------------------------: | :-----------------------------------------------------: |
+| ![History](./docs/screenshots/workspace-history.png) | ![Mobile chat](./docs/screenshots/workspace-mobile.png) |
+
+|                            Mobile companions                             |
+| :----------------------------------------------------------------------: |
+| ![Mobile companions](./docs/screenshots/workspace-mobile-companions.png) |
 
 ### Modals
 
-|                       Add companion                        |                Profile & billing                 |                   Upgrade to Pro                   |
-| :--------------------------------------------------------: | :----------------------------------------------: | :------------------------------------------------: |
-| ![Add New Companion](./docs/screenshots/add-companion.png) | ![Profile modal](./docs/screenshots/profile.png) | ![Pro upgrade](./docs/screenshots/pricing-pro.png) |
+|                     Add Companion                      |                      Edit companion                      |
+| :----------------------------------------------------: | :------------------------------------------------------: |
+| ![Add companion](./docs/screenshots/add-companion.png) | ![Edit companion](./docs/screenshots/edit-companion.png) |
+
+|            Profile and billing             |                 Upgrade to Pro                 |
+| :----------------------------------------: | :--------------------------------------------: |
+| ![Profile](./docs/screenshots/profile.png) | ![Upgrade](./docs/screenshots/pricing-pro.png) |
 
 ---
 
@@ -99,156 +143,33 @@ Pick curated companions (fitness coach, code writer, tutor, and more) or create 
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | Framework          | [Next.js 15](https://nextjs.org/) (App Router)                                                                             |
 | UI                 | [React 18](https://react.dev/), [Tailwind CSS 3](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) (New York) |
-| Motion             | [Motion](https://motion.dev/) (Framer Motion successor) + custom CSS animations                                            |
+| Motion             | [Motion](https://motion.dev/) plus custom CSS animations                                                                   |
 | Typography         | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans)                                                   |
-| **Backend / DB**   | [Convex](https://www.convex.dev/) (real-time queries & mutations)                                                          |
+| **Backend / DB**   | [Convex](https://www.convex.dev/) (real-time queries and mutations)                                                        |
 | **Authentication** | [Google OAuth](https://developers.google.com/identity) (`@react-oauth/google`)                                             |
 | **AI**             | [Eden AI](https://www.edenai.co/) unified API                                                                              |
-| **Payments**       | [Stripe](https://stripe.com/) Checkout + webhooks                                                                          |
-| **Hosting**        | [Vercel](https://vercel.com/) (recommended)                                                                                |
+| **Payments**       | [Stripe](https://stripe.com/) Checkout and webhooks                                                                        |
+| **Hosting**        | [Vercel](https://vercel.com/)                                                                                              |
 | Toasts             | [Sonner](https://sonner.emilkowal.ski/)                                                                                    |
 | Markdown           | `react-markdown`                                                                                                           |
+| PWA                | Web manifest, maskable icons, Apple touch icons                                                                            |
 
 ---
 
-## Getting Started
+## Documentation
 
-### Prerequisites
-
-- Node.js 20+ (or [Bun](https://bun.sh))
-- A [Convex](https://www.convex.dev/) project
-- [Google Cloud](https://console.cloud.google.com/) OAuth 2.0 **Web application** credentials
-- [Eden AI](https://www.edenai.co/) API key
-- [Stripe](https://stripe.com/) account (for Pro subscriptions — optional for local chat testing if credits are seeded manually)
-
-### 1. Clone and install
-
-```bash
-git clone https://github.com/sprmke/ai-personal-assistant-app.git
-cd ai-personal-assistant-app
-npm install   # or: bun install
-```
-
-### 2. Environment variables
-
-```bash
-cp env.example .env.local
-```
-
-Fill in:
-
-| Variable                       | Description                              |
-| ------------------------------ | ---------------------------------------- |
-| `NEXT_PUBLIC_CONVEX_URL`       | Convex deployment URL from the dashboard |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth client ID (Web)             |
-| `EDEN_AI_API_KEY`              | Eden AI bearer token for chat API        |
-| `STRIPE_SECRET_KEY`            | Stripe secret key (server)               |
-| `STRIPE_WEBHOOK_SECRET`        | Stripe webhook signing secret            |
-| `NEXT_PUBLIC_STRIPE_PRICE_ID`  | Stripe Price ID for the Pro plan         |
-
-See [`env.example`](./env.example) for the full list.
-
-**Google OAuth setup**
-
-1. Create OAuth credentials (Web application) in Google Cloud Console.
-2. Add authorized JavaScript origins: `http://localhost:3000` (and your production URL).
-3. Paste the client ID into `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
-
-**Stripe webhooks (production)**
-
-Point a webhook to `/api/webhook` for checkout and subscription events. Use the Stripe CLI locally:
-
-```bash
-stripe listen --forward-to localhost:3000/api/webhook
-```
-
-### 3. Convex
-
-In a separate terminal, run the Convex dev server (syncs schema and functions):
-
-```bash
-npx convex dev
-```
-
-This uses the project linked in `.env.local` / Convex dashboard. Schema lives in [`convex/schema.ts`](./convex/schema.ts).
-
-### 4. Run locally
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-- **`/`** — public landing page
-- **`/sign-in`** — Google sign-in
-- **`/assistants`** — pick companions (after auth)
-- **`/workspace`** — main chat dashboard
-
----
-
-## Scripts
-
-| Command            | Description                             |
-| ------------------ | --------------------------------------- |
-| `npm run dev`      | Next.js development server              |
-| `npm run build`    | Production build                        |
-| `npm run start`    | Start production server                 |
-| `npm run lint`     | ESLint                                  |
-| `npm run lint:fix` | ESLint with auto-fix                    |
-| `npm run format`   | Prettier write                          |
-| `npx convex dev`   | Convex dev sync (run alongside Next.js) |
-
----
-
-## Project structure
-
-```text
-app/
-  (auth)/sign-in/          # Google sign-in
-  (main)/
-    page.tsx               # Landing page
-    assistants/            # Companion onboarding
-    workspace/             # Chat dashboard + success redirect
-  api/                     # Eden AI, Stripe, webhooks
-components/
-  landing/                 # Marketing sections
-  ui/                      # shadcn primitives
-  magicui/                 # Animated marketing components
-  common/                  # Logo, theme toggle, loading screen
-convex/                    # Schema, users, assistants mutations
-context/                   # Auth & assistant React context
-services/                  # Static companion & model lists
-docs/screenshots/          # README portfolio images
-public/                    # Logo, avatars, model icons
-```
-
----
-
-## Routes
-
-| Route                | Access | Description            |
-| -------------------- | ------ | ---------------------- |
-| `/`                  | Public | Marketing landing      |
-| `/sign-in`           | Public | Google OAuth           |
-| `/assistants`        | Auth   | Select companions      |
-| `/workspace`         | Auth   | Chat workspace         |
-| `/workspace/success` | Auth   | Post-checkout redirect |
-
----
-
-## Design
-
-The UI follows a **violet / cyan AI brand** (Plus Jakarta Sans, large radii, elevated shadows, mesh gradients) — the same design language used across sibling portfolio projects. Tokens and utilities live in [`app/globals.css`](./app/globals.css).
+- [Brand assets](./docs/brand-assets.md): icon master, exports, and regeneration
+- [Screenshot inventory](./docs/screenshots/README.md): every image used above
+- [Agent context](./AGENTS.md): stack rules, data model, and repo conventions
 
 ---
 
 ## License
 
-MIT — use as a portfolio reference with attribution.
+MIT. Use as a portfolio reference with attribution.
 
 ---
 
 <p align="center">
-  Built for people who want AI that feels like a team — not a single generic chat box.
+  A workspace for a team of companions.
 </p>

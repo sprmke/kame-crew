@@ -1,4 +1,4 @@
-# Kame Crew commands
+# KameCrew commands
 
 Setup and verification:
 

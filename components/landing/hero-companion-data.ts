@@ -27,7 +27,7 @@ const heroDemoAnswers: Record<(typeof heroCompanionIds)[number], string> = {
   'template-email-writer':
     'Dear Hiring Manager,\n\nI am writing to express my interest in the [Position] role at [Company]. With my experience in [field], I am confident I would contribute meaningfully to your team.\n\nBest regards,\n[Your Name]',
   'template-fitness-coach':
-    'Focus on compound lifts — squats, deadlifts, bench press, and rows. Aim for 3–4 sets of 8–12 reps with progressive overload each week, and target ~1.6g protein per kg of bodyweight.',
+    'Focus on compound lifts: squats, deadlifts, bench press, and rows. Aim for 3 to 4 sets of 8 to 12 reps with progressive overload each week, and target about 1.6g of protein per kg of bodyweight.',
   'template-bug-finder':
     'Common causes:\n\n1. Missing return in your component\n2. Component not exported properly\n3. Conditional render hiding output\n4. State update after unmount\n\nShare your code and I will pinpoint the issue.',
   'template-personal-tutor':

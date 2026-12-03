@@ -1,4 +1,4 @@
-# Claude Code — Kame Crew
+# Claude Code — KameCrew
 
 `CLAUDE.md` imports `AGENTS.md`, the canonical brief for every provider.
 

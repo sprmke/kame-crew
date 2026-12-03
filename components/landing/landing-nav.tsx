@@ -13,7 +13,7 @@ const links = [
   { href: '#features', label: 'Features' },
   { href: '#showcase', label: 'Product' },
   { href: '#pricing', label: 'Pricing' },
-  { href: '#philosophy', label: 'Why Us' },
+  { href: '#philosophy', label: 'Why us' },
   { href: '#testimonials', label: 'Reviews' },
 ];
 
@@ -36,8 +36,7 @@ export function LandingNav() {
     };
   }, [mobileOpen]);
 
-  const logoHref =
-    isAuthLoading || !isAuthenticated ? '/' : workspaceHref;
+  const logoHref = isAuthLoading || !isAuthenticated ? '/' : workspaceHref;
 
   return (
     <>
@@ -89,7 +88,7 @@ export function LandingNav() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="absolute inset-0 bg-foreground/20 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/65 backdrop-blur-sm dark:bg-black/75"
             onClick={() => setMobileOpen(false)}
           />
           <div className="absolute right-0 top-0 flex h-full w-[min(100%,320px)] flex-col border-l border-border/50 bg-card/98 p-6 pt-20 backdrop-blur-xl">

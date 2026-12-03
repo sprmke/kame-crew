@@ -11,7 +11,7 @@ const navigateLinks = [
   { href: '#features', label: 'Features' },
   { href: '#showcase', label: 'Product' },
   { href: '#pricing', label: 'Pricing' },
-  { href: '#philosophy', label: 'Why Us' },
+  { href: '#philosophy', label: 'Why us' },
   { href: '#testimonials', label: 'Reviews' },
 ];
 
@@ -24,15 +24,13 @@ export function LandingFooter() {
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="lg:col-span-5">
             <Link
-              href={
-                isAuthLoading || !isAuthenticated ? '/' : workspaceHref
-              }
+              href={isAuthLoading || !isAuthenticated ? '/' : workspaceHref}
             >
               <Logo size="lg" showIcon gradient />
             </Link>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Your personal team of AI companions. Custom personalities,
-              beautiful workspace, and multi-model intelligence in one app.
+              A personal team of companions with custom personalities, one
+              workspace, and multiple AI models.
             </p>
             <div className="mt-6">
               <AuthCtaButton
@@ -114,7 +112,7 @@ export function LandingFooter() {
 
         <div className="mt-12 border-t border-border/40 pt-8">
           <p className="text-center text-sm text-muted-foreground sm:text-left">
-            &copy; {new Date().getFullYear()} AI Companion. All rights reserved.
+            &copy; {new Date().getFullYear()} KameCrew. All rights reserved.
           </p>
         </div>
       </div>

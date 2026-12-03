@@ -175,6 +175,77 @@ function CompanionCarousel({
   );
 }
 
+type HeroChatBubbleProps = {
+  companionIndex: number;
+  questionText: string;
+  answerText: string;
+  isTypingQuestion?: boolean;
+  isTypingAnswer?: boolean;
+};
+
+function HeroChatBubbles({
+  companionIndex,
+  questionText,
+  answerText,
+  isTypingQuestion = false,
+  isTypingAnswer = false,
+}: HeroChatBubbleProps) {
+  const companion = heroCompanions[companionIndex];
+
+  return (
+    <div className="flex flex-col gap-3.5 sm:gap-4">
+      <div className="flex justify-end">
+        <div className="max-w-[90%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-relaxed text-primary-foreground shadow-[0_8px_30px_-8px_hsl(var(--primary)/0.55)] sm:max-w-[85%]">
+          {questionText}
+          <TypingCursor visible={isTypingQuestion} />
+        </div>
+      </div>
+
+      <div className="flex items-start gap-3">
+        <div className="relative mt-1 h-9 w-9 shrink-0 overflow-hidden rounded-xl shadow-md ring-2 ring-background">
+          <Image
+            src={companion.image}
+            alt={companion.name}
+            fill
+            unoptimized
+            className="object-cover"
+            sizes="36px"
+          />
+        </div>
+        <div className="max-w-[90%] whitespace-pre-line rounded-2xl rounded-bl-md border border-border/30 bg-background/70 px-4 py-3 text-sm leading-relaxed text-foreground shadow-elevated-lg backdrop-blur-md sm:max-w-[85%]">
+          {answerText}
+          <TypingCursor visible={isTypingAnswer} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/*
+ * Every companion's full question and answer is rendered invisibly in the same
+ * grid cell as the live chat. The cell takes the height of the tallest pair, so
+ * the typing animation never changes the hero height.
+ */
+function HeroChatSizeReserve() {
+  return (
+    <>
+      {heroCompanions.map((companion, index) => (
+        <div
+          key={companion.id}
+          aria-hidden
+          className="invisible [grid-area:1/1]"
+        >
+          <HeroChatBubbles
+            companionIndex={index}
+            questionText={companion.demo.question}
+            answerText={companion.demo.answer}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
+
 function HeroTypingChat({
   companionIndex,
   onCycleComplete,
@@ -305,10 +376,15 @@ export function HeroCompanionShowcase() {
         onNext={goNext}
       />
 
-      <HeroTypingChat
-        companionIndex={activeIndex}
-        onCycleComplete={handleCycleComplete}
-      />
+      <div className="grid">
+        <HeroChatSizeReserve />
+        <div className="[grid-area:1/1]">
+          <HeroTypingChat
+            companionIndex={activeIndex}
+            onCycleComplete={handleCycleComplete}
+          />
+        </div>
+      </div>
     </div>
   );
 }

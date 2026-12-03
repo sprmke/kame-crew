@@ -138,7 +138,7 @@ function UserProfile({
 
     if (!user.stripeCustomerId && !hasStripeSubscription) {
       toast.error(
-        'No billing account found. Try refreshing the page or contact support.'
+        'No billing account found. Refresh the page or contact support.'
       );
       return;
     }
@@ -159,17 +159,17 @@ function UserProfile({
 
         toast.success(
           response.data.message ||
-            'Subscription will be canceled at the end of the current period'
+            'Your plan will cancel at the end of this billing period'
         );
       } else {
-        toast.error('Failed to cancel subscription');
+        toast.error('Could not cancel subscription. Try again.');
       }
     } catch (error) {
       console.error('Error canceling subscription:', error);
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.error as string | undefined)
         : undefined;
-      toast.error(message ?? 'Failed to cancel subscription');
+      toast.error(message ?? 'Could not cancel subscription. Try again.');
     } finally {
       setIsCanceling(false);
     }
@@ -177,7 +177,7 @@ function UserProfile({
 
   return (
     <Dialog open={openUserProfile} onOpenChange={setOpenUserProfile}>
-      <DialogContent className="max-h-[90dvh] max-w-md gap-0 overflow-y-auto overscroll-contain p-0 sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] max-w-[30rem] gap-0 overflow-y-auto overscroll-contain p-0">
         <DialogHeader className="hidden">
           <DialogTitle>Profile</DialogTitle>
           <DialogDescription>Account settings</DialogDescription>
@@ -218,10 +218,10 @@ function UserProfile({
               <div className="flex items-center gap-2">
                 <Crown className="h-5 w-5 text-chart-5" />
                 <div>
-                  <p className="font-semibold">Current Plan</p>
+                  <p className="font-semibold">Current plan</p>
                   {isPro && (
                     <p className="text-xs text-muted-foreground">
-                      Billed monthly · {PRO_PLAN_TOKENS.toLocaleString()} tokens
+                      Billed monthly. {PRO_PLAN_TOKENS.toLocaleString()} tokens
                     </p>
                   )}
                 </div>
@@ -255,12 +255,12 @@ function UserProfile({
               <div className="surface-card p-5">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-lg font-bold">Pro Plan</p>
+                    <p className="text-lg font-bold">Pro plan</p>
                     <p className="text-sm text-muted-foreground">
-                      {PRO_PLAN_TOKENS.toLocaleString()} tokens / month
+                      {PRO_PLAN_TOKENS.toLocaleString()} tokens a month
                     </p>
                   </div>
-                  <p className="text-xl font-bold">$10/mo</p>
+                  <p className="text-xl font-bold">$10 per month</p>
                 </div>
                 <Button
                   className="mt-4 w-full rounded-2xl shadow-soft"
@@ -283,26 +283,26 @@ function UserProfile({
                     loading={isCanceling}
                     loadingText="Canceling…"
                   >
-                    Cancel Subscription
+                    Cancel subscription
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="rounded-3xl">
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Cancel Subscription</AlertDialogTitle>
+                    <AlertDialogTitle>Cancel subscription</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure? You&apos;ll keep Pro access until the end of
-                      your billing period, then revert to the Free plan.
+                      You&apos;ll keep Pro until the end of this billing period.
+                      After that, your account moves to Free.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="rounded-xl">
-                      Keep Subscription
+                      Keep plan
                     </AlertDialogCancel>
                     <AlertDialogAction
                       className="rounded-xl"
                       onClick={cancelSubscription}
                     >
-                      Cancel Subscription
+                      Cancel subscription
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

@@ -6,9 +6,10 @@
   :root {
     --radius: 1rem;
 
-    --shadow-elevated: 0 1px 2px hsl(240 10% 12% / 0.04),
-      0 8px 24px -6px hsl(240 10% 12% / 0.08);
-    --shadow-elevated-lg: 0 2px 4px hsl(240 10% 12% / 0.04),
+    --shadow-elevated:
+      0 1px 2px hsl(240 10% 12% / 0.04), 0 8px 24px -6px hsl(240 10% 12% / 0.08);
+    --shadow-elevated-lg:
+      0 2px 4px hsl(240 10% 12% / 0.04),
       0 16px 40px -8px hsl(240 10% 12% / 0.12);
     --shadow-soft: 0 4px 20px -4px hsl(262 70% 55% / 0.22);
 
@@ -62,10 +63,10 @@
 
   .dark {
     color-scheme: dark;
-    --shadow-elevated: 0 1px 2px hsl(0 0% 0% / 0.2),
-      0 8px 24px -6px hsl(0 0% 0% / 0.35);
-    --shadow-elevated-lg: 0 2px 4px hsl(0 0% 0% / 0.25),
-      0 16px 40px -8px hsl(0 0% 0% / 0.45);
+    --shadow-elevated:
+      0 1px 2px hsl(0 0% 0% / 0.2), 0 8px 24px -6px hsl(0 0% 0% / 0.35);
+    --shadow-elevated-lg:
+      0 2px 4px hsl(0 0% 0% / 0.25), 0 16px 40px -8px hsl(0 0% 0% / 0.45);
     --shadow-soft: 0 4px 20px -4px hsl(262 70% 60% / 0.35);
 
     --background: 240 15% 8%;
@@ -115,7 +116,9 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: 'rlig' 1, 'calt' 1;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
     letter-spacing: -0.011em;
   }
 
@@ -208,7 +211,6 @@
   }
 
   .workspace-shell {
-    display: grid;
     height: 100%;
     padding: 1.5rem;
     gap: 1.5rem;
@@ -313,49 +315,11 @@
       linear-gradient(hsl(262 70% 55% / 0.04) 1px, transparent 1px),
       linear-gradient(90deg, hsl(262 70% 55% / 0.04) 1px, transparent 1px);
     background-size: 48px 48px;
-    mask-image: radial-gradient(
-      ellipse 80% 70% at 50% 30%,
-      black,
-      transparent
-    );
-  }
-
-  .landing-orb {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(60px);
-    pointer-events: none;
-  }
-
-  .landing-orb-1 {
-    top: -10%;
-    right: -5%;
-    width: 280px;
-    height: 280px;
-    background: hsl(262 70% 55% / 0.25);
-    animation: landing-pulse 8s ease-in-out infinite;
-  }
-
-  .landing-orb-2 {
-    bottom: 10%;
-    left: -8%;
-    width: 200px;
-    height: 200px;
-    background: hsl(185 70% 42% / 0.2);
-    animation: landing-pulse 10s ease-in-out infinite reverse;
-  }
-
-  .landing-shimmer-badge {
-    background-size: 200% 100%;
-    animation: landing-badge-shimmer 4s ease-in-out infinite;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black, transparent);
   }
 
   .landing-marquee {
     animation: landing-marquee 35s linear infinite;
-  }
-
-  .landing-ticker {
-    animation: landing-marquee 25s linear infinite;
   }
 
   .landing-dark-section {
@@ -412,20 +376,6 @@
     );
   }
 
-  .landing-philosophy-pattern {
-    background-image:
-      radial-gradient(
-        circle at 20% 30%,
-        hsl(262 70% 55% / 0.12),
-        transparent 40%
-      ),
-      radial-gradient(
-        circle at 80% 70%,
-        hsl(185 70% 42% / 0.1),
-        transparent 35%
-      );
-  }
-
   .landing-tab-enter {
     animation: landing-tab-enter 0.45s ease-out forwards;
   }
@@ -468,28 +418,6 @@
     }
   }
 
-  @keyframes landing-pulse {
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 0.6;
-    }
-    50% {
-      transform: scale(1.08);
-      opacity: 0.9;
-    }
-  }
-
-  @keyframes landing-badge-shimmer {
-    0%,
-    100% {
-      background-position: 0% 50%;
-    }
-    50% {
-      background-position: 100% 50%;
-    }
-  }
-
   @keyframes landing-marquee {
     0% {
       transform: translateX(0);
@@ -512,10 +440,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .landing-marquee,
-    .landing-ticker,
-    .landing-shimmer-badge,
-    .landing-orb-1,
-    .landing-orb-2,
     .animate-float,
     .landing-tab-enter {
       animation: none !important;
@@ -529,10 +453,7 @@
 }
 
 checkbox[data-state='checked'] {
-  background-color: var(
-    --checkbox-checked-bg,
-    hsl(var(--primary))
-  ) !important;
+  background-color: var(--checkbox-checked-bg, hsl(var(--primary))) !important;
 }
 
 /* Sonner — match app card / surface styling */

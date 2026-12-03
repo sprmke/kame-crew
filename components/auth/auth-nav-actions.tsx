@@ -25,7 +25,9 @@ function AuthNavActionsSkeleton({
   return (
     <div
       className={cn(
-        layout === 'stacked' ? 'flex w-full flex-col gap-3' : 'flex items-center gap-2',
+        layout === 'stacked'
+          ? 'flex w-full flex-col gap-3'
+          : 'flex items-center gap-2',
         className
       )}
       aria-busy="true"
@@ -69,7 +71,9 @@ export function AuthNavActions({
   return (
     <div
       className={cn(
-        layout === 'stacked' ? 'flex w-full flex-col gap-3' : 'flex items-center gap-2',
+        layout === 'stacked'
+          ? 'flex w-full flex-col gap-3'
+          : 'flex items-center gap-2',
         className
       )}
     >

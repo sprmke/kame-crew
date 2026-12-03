@@ -13,45 +13,39 @@ import { ScrollReveal } from './scroll-reveal';
 const features = [
   {
     icon: Bot,
-    title: 'Specialized Companions',
+    title: 'Specialized companions',
     description:
-      'Pre-built personas for coding, writing, tutoring, fitness, and more — ready to help instantly.',
-    accent: 'bg-primary/12 text-primary',
+      'Ready-made companions for coding, writing, tutoring, fitness, and more.',
   },
   {
     icon: Palette,
-    title: 'Fully Customizable',
+    title: 'Fully customizable',
     description:
-      'Create companions with custom avatars, names, titles, and instructions tailored to your workflow.',
-    accent: 'bg-chart-4/12 text-chart-4',
+      'Create companions with your own avatars, names, titles, and instructions.',
   },
   {
     icon: Brain,
-    title: 'Multi-Model AI',
+    title: 'Multi-model AI',
     description:
-      'Switch between Gemini, GPT, Claude, and Mistral — pick the best model for each task.',
-    accent: 'bg-chart-2/12 text-chart-2',
+      'Switch between Gemini, GPT, Claude, and Mistral. Pick the best model for each task.',
   },
   {
     icon: MessageSquare,
-    title: 'Rich Chat Experience',
+    title: 'Rich chat',
     description:
-      'Markdown support, suggestion chips, and a distraction-free workspace built for conversation.',
-    accent: 'bg-chart-5/15 text-chart-5',
+      'Markdown, suggestion chips, and a workspace built for conversation.',
   },
   {
     icon: Sparkles,
-    title: 'Smart Suggestions',
+    title: 'Smart suggestions',
     description:
-      'Each companion comes with curated starter prompts so you never face a blank screen.',
-    accent: 'bg-chart-3/12 text-chart-3',
+      'Each companion comes with starter prompts, so you never face a blank screen.',
   },
   {
     icon: Shield,
-    title: 'Secure Sign-In',
+    title: 'Secure sign-in',
     description:
-      'Google OAuth authentication with token-based usage tracking and optional Pro upgrades.',
-    accent: 'bg-primary/12 text-primary',
+      'Sign in with Google. Usage is tracked by token, and Pro is optional.',
   },
 ];
 
@@ -65,8 +59,8 @@ export function FeaturesSection() {
             Everything you need in one workspace
           </h2>
           <p className="mt-5 text-lg text-muted-foreground">
-            Not a generic chatbot — a personal team of AI companions with
-            distinct personalities, all in a polished interface.
+            One workspace for a team of companions, each with its own
+            personality.
           </p>
         </ScrollReveal>
 
@@ -74,9 +68,7 @@ export function FeaturesSection() {
           {features.map((feature, i) => (
             <ScrollReveal key={feature.title} delay={i * 80}>
               <div className="group h-full rounded-3xl border border-border/50 bg-card p-8 shadow-elevated transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated-lg">
-                <div
-                  className={`icon-well-lg mb-6 ${feature.accent} transition-transform duration-300 group-hover:scale-105`}
-                >
+                <div className="icon-well-lg mb-6 bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-105">
                   <feature.icon className="h-7 w-7" />
                 </div>
                 <h3 className="text-xl font-bold">{feature.title}</h3>

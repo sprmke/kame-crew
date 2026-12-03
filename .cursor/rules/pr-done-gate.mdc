@@ -1,0 +1,14 @@
+---
+description: Done gate for every agent change — tests, docs/brain, UI before/after evidence
+alwaysApply: true
+---
+
+# Done gate (personal-projects)
+
+Before calling work done or marking a PR ready:
+
+1. **Tests** — relevant unit / component / feature / Playwright coverage; run the repo's checks.
+2. **Docs / brain** — update `docs/` or the second brain when the change needs remembering.
+3. **UI evidence** — if any UI/text/layout/element changed: before/after screenshots (375 + 1280) via `st-agent evidence capture` / `upload`, plus `--video --slow-mo 500` for multi-step journeys. List exact visual diffs in `## Done`. Never commit media (release assets + gitignored `kame-ops/state/evidence/` only).
+
+Skip visual evidence when the PR has no UI files. Full steps: skill `pr-done-gate`. Rules: `kame-ops/rules/AGENTS.md`.

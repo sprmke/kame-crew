@@ -58,7 +58,8 @@ function ToolbarButton({
       title={label}
       className={cn(
         'h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground',
-        active && 'bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary'
+        active &&
+          'bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary'
       )}
       onClick={onClick}
     >
@@ -70,7 +71,7 @@ function ToolbarButton({
 export function RichTextEditor({
   value,
   onChange,
-  placeholder = 'Add instructions…',
+  placeholder = 'Add instructions',
   className,
   editorClassName,
   minHeight = '280px',
@@ -139,7 +140,7 @@ export function RichTextEditor({
     if (!editor) return;
 
     const previous = editor.getAttributes('link').href as string | undefined;
-    const url = window.prompt('Link URL', previous ?? 'https://');
+    const url = window.prompt('Paste a link', previous ?? 'https://');
 
     if (url === null) return;
 
@@ -248,7 +249,10 @@ export function RichTextEditor({
           <Link2 className="h-4 w-4" />
         </ToolbarButton>
       </div>
-      <EditorContent editor={editor} className="max-h-[min(55vh,520px)] overflow-y-auto" />
+      <EditorContent
+        editor={editor}
+        className="max-h-[min(55vh,520px)] overflow-y-auto"
+      />
     </div>
   );
 }

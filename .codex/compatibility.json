@@ -2,6 +2,7 @@
   "skills": [
     "convex-data",
     "eden-ai-chat",
+    "humanizer",
     "source-command-kc-check-before-pr",
     "source-command-kc-help",
     "source-command-kc-start-app",
@@ -62,6 +63,11 @@
     },
     {
       "path": ".cursor/rules/no-prod-deploy.mdc",
+      "always": true,
+      "scope": "Task-specific; read when relevant"
+    },
+    {
+      "path": ".cursor/rules/pr-done-gate.mdc",
       "always": true,
       "scope": "Task-specific; read when relevant"
     },

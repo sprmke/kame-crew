@@ -1,4 +1,4 @@
-# OpenCode — Kame Crew
+# OpenCode — KameCrew
 
 - **Instructions:** `AGENTS.md` (auto-discovered by V2)
 - **Always-on rules:** `.cursor/rules/*.mdc` via `opencode.json` → `instructions`

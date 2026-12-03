@@ -51,6 +51,7 @@ import {
 } from '@/lib/instruction-content';
 import { isRadixPortaledTarget } from '@/lib/radix-portal';
 import { validateSampleQuestions } from '@/lib/sample-questions';
+import { normalizeAssistantText } from '@/lib/text';
 import { cn } from '@/lib/utils';
 
 function AssistantSettings({
@@ -151,7 +152,7 @@ function AssistantSettings({
     if (!assistant) return false;
 
     if (isInstructionEmpty(assistant.userInstruction)) {
-      toast.error('Instructions cannot be empty');
+      toast.error('Add instructions before saving.');
       return false;
     }
 
@@ -159,7 +160,7 @@ function AssistantSettings({
       assistant.sampleQuestions
     );
     if (!questionsValidation.valid) {
-      toast.error(questionsValidation.error ?? 'Invalid suggestions');
+      toast.error(questionsValidation.error ?? 'Check your suggestions.');
       return false;
     }
 
@@ -182,11 +183,11 @@ function AssistantSettings({
         sampleQuestions,
       });
 
-      toast.success(`Updated ${assistant.name}'s settings`);
+      toast.success(`Saved ${assistant.name}'s settings`);
       return true;
     } catch (error) {
       console.error('Failed to save companion settings:', error);
-      toast.error('Failed to save settings. Please try again.');
+      toast.error('Could not save settings. Try again.');
       return false;
     } finally {
       setLoading(false);
@@ -222,11 +223,11 @@ function AssistantSettings({
         return;
       }
 
-      setAssistant(remaining[0]);
+      setAssistant(normalizeAssistantText(remaining[0]));
       requestAssistantsRefresh();
     } catch (error) {
       console.error('Failed to delete companion:', error);
-      toast.error('Failed to delete companion. Please try again.');
+      toast.error('Could not delete companion. Try again.');
     } finally {
       setLoading(false);
     }
@@ -247,7 +248,7 @@ function AssistantSettings({
                 <button
                   type="button"
                   onClick={() => onExpandSidebar?.()}
-                  title={`${assistant.name} — ${assistant.title}`}
+                  title={`${assistant.name}, ${assistant.title}`}
                   className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-all hover:ring-2 hover:ring-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Image
@@ -262,7 +263,7 @@ function AssistantSettings({
                 <button
                   type="button"
                   onClick={handleModelClick}
-                  title={`${selectedModel.name} — Change model`}
+                  title={`Change model (${selectedModel.name})`}
                   className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border/40 bg-muted/40 transition-all hover:border-primary/30 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Image
@@ -313,7 +314,7 @@ function AssistantSettings({
                 <BlurFade delay={0.25}>
                   <button
                     type="button"
-                    onClick={openInstructionsModal}
+                    onClick={() => openInstructionsModal()}
                     title="Edit companion"
                     className="surface-muted mt-2 flex w-full cursor-pointer gap-3 rounded-2xl p-3.5 text-left transition-colors hover:ring-2 hover:ring-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
@@ -369,7 +370,7 @@ function AssistantSettings({
                         </span>
                       ) : (
                         <span className="text-muted-foreground/90">
-                          Add instructions for this companion…
+                          Add instructions for this companion
                         </span>
                       )}
                     </button>
@@ -415,9 +416,9 @@ function AssistantSettings({
       <Dialog open={modelPickerOpen} onOpenChange={setModelPickerOpen}>
         <DialogContent className="max-w-md rounded-3xl">
           <DialogHeader>
-            <DialogTitle>Select Model</DialogTitle>
+            <DialogTitle>Select model</DialogTitle>
             <DialogDescription>
-              Choose an AI model for {assistant?.name ?? 'this companion'}.
+              Pick a model for {assistant?.name ?? 'this companion'}.
             </DialogDescription>
           </DialogHeader>
           {assistant ? (
@@ -459,7 +460,7 @@ function AssistantSettings({
                 <DialogHeader className="space-y-1 pr-8 text-left">
                   <DialogTitle>Edit companion</DialogTitle>
                   <DialogDescription>
-                    Customize model and instructions for {assistant.name}.
+                    Choose a model and instructions for {assistant.name}.
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -506,12 +507,12 @@ function AssistantSettings({
                         Instructions
                       </p>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        How this companion should behave and respond.
+                        Tell this companion how to respond.
                       </p>
                     </div>
                     <RichTextEditor
                       autoFocus={focusInstructionsEditor}
-                      placeholder="Add instructions for this companion…"
+                      placeholder="Add instructions for this companion"
                       minHeight="320px"
                       value={assistant.userInstruction ?? ''}
                       onChange={(html) =>
@@ -526,7 +527,7 @@ function AssistantSettings({
                         Quick suggestions
                       </p>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        Shown on the empty chat screen. Add 1–4 starter prompts.
+                        Shown on the empty chat screen. Add 1 to 4 prompts.
                       </p>
                     </div>
                     <SampleQuestionsEditor

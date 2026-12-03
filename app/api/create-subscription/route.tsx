@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('Error creating subscription:', error);
     return NextResponse.json(
-      { error: 'Failed to create subscription' },
+      { error: 'Could not start the subscription' },
       { status: 500 }
     );
   }

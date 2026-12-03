@@ -43,9 +43,9 @@ export function TokenTopupSection({
 
   const description = isUrgent
     ? isPro
-      ? `You've used your ${planAllowance.toLocaleString()} monthly Pro tokens. Buy a one-time top-up to keep chatting, or wait until your subscription renews.`
-      : `Buy a ${TOKEN_TOPUP_TOKENS.toLocaleString()}-token pack to keep chatting now, or upgrade to Pro for ${PRO_PLAN_TOKENS.toLocaleString()} tokens every month.`
-    : `You can buy a one-time ${TOKEN_TOPUP_TOKENS.toLocaleString()}-token top-up anytime before your monthly reset.`;
+      ? `You've used this month's ${planAllowance.toLocaleString()} tokens. Buy a top-up to keep chatting, or wait for your plan to renew.`
+      : `Buy a one-time ${TOKEN_TOPUP_TOKENS.toLocaleString()}-token top-up, or upgrade to Pro for ${PRO_PLAN_TOKENS.toLocaleString()} tokens each month.`
+    : `Buy a ${TOKEN_TOPUP_TOKENS.toLocaleString()}-token top-up anytime. It adds tokens right away.`;
 
   return (
     <div
@@ -69,7 +69,7 @@ export function TokenTopupSection({
       </div>
 
       <p className="mt-3 text-base font-semibold">{title}</p>
-      <p className="mx-auto mt-1.5 max-w-[18rem] text-sm leading-relaxed text-muted-foreground">
+      <p className="mx-auto mt-1.5 max-w-[20rem] text-sm leading-relaxed text-muted-foreground">
         {description}
       </p>
 
@@ -80,18 +80,20 @@ export function TokenTopupSection({
         onClick={onTopup}
       >
         <Zap className="h-4 w-4" />
-        Buy {TOKEN_TOPUP_TOKENS.toLocaleString()} tokens — {TOPUP_PRICE_LABEL}
+        Buy {TOKEN_TOPUP_TOKENS.toLocaleString()} tokens for {TOPUP_PRICE_LABEL}
       </Button>
 
       <p className="mt-2 text-xs text-muted-foreground">
-        One-time purchase · added instantly
+        One-time purchase. Added right away.
       </p>
 
       {isUrgent && !isPro && onUpgrade && (
         <>
           <div className="my-4 flex items-center gap-3">
             <div className="h-px flex-1 bg-border/60" />
-            <span className="text-xs font-medium text-muted-foreground">or</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              or
+            </span>
             <div className="h-px flex-1 bg-border/60" />
           </div>
 
@@ -101,7 +103,7 @@ export function TokenTopupSection({
             </div>
             <p className="mt-2 font-semibold">Upgrade to Pro</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {PRO_PLAN_TOKENS.toLocaleString()} tokens / month · $10/mo
+              {PRO_PLAN_TOKENS.toLocaleString()} tokens a month for $10
             </p>
             <Button
               className="mt-3 w-full rounded-2xl"

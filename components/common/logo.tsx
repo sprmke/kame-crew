@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { Sparkles } from 'lucide-react';
+import Image from 'next/image';
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -17,18 +17,25 @@ const sizeClasses = {
 };
 
 const iconSizeClasses = {
-  sm: 'h-4 w-4',
-  md: 'h-5 w-5',
-  lg: 'h-6 w-6',
-  xl: 'h-7 w-7',
+  sm: 'h-8 w-8',
+  md: 'h-9 w-9',
+  lg: 'h-10 w-10',
+  xl: 'h-11 w-11',
 };
 
-const iconContainerClasses = {
-  sm: 'h-8 w-8 rounded-xl',
-  md: 'h-9 w-9 rounded-xl',
-  lg: 'h-10 w-10 rounded-2xl',
-  xl: 'h-11 w-11 rounded-2xl',
-};
+export function BrandIcon({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/brand/kame-crew-icon.svg"
+      alt=""
+      aria-hidden="true"
+      width={44}
+      height={44}
+      className={cn('shrink-0', className)}
+      unoptimized
+    />
+  );
+}
 
 export function Logo({
   size = 'md',
@@ -46,25 +53,14 @@ export function Logo({
         className
       )}
     >
-      {showIcon && (
-        <span
-          className={cn(
-            'inline-flex items-center justify-center bg-gradient-to-br from-primary via-chart-4 to-chart-2 shadow-soft',
-            iconContainerClasses[size]
-          )}
-        >
-          <Sparkles
-            className={cn(iconSizeClasses[size], 'text-primary-foreground')}
-          />
-        </span>
-      )}
+      {showIcon && <BrandIcon className={iconSizeClasses[size]} />}
       <span
         className={cn(
           gradient &&
             'bg-gradient-to-r from-foreground via-foreground to-muted-foreground bg-clip-text text-transparent'
         )}
       >
-        AI<span className="text-primary">Companion</span>
+        Kame<span className="text-primary">Crew</span>
       </span>
     </span>
   );

@@ -80,7 +80,7 @@ export function useSpeechToText(lang?: string) {
     (onTranscriptUpdate: (text: string) => void, currentMessage: string) => {
       const Ctor = getSpeechRecognitionCtor();
       if (!Ctor) {
-        toast.error('Voice input is not supported in this browser');
+        toast.error('This browser does not support voice input.');
         return;
       }
 
@@ -118,7 +118,7 @@ export function useSpeechToText(lang?: string) {
         if (event.error === 'aborted') return;
         if (event.error === 'no-speech') return;
         if (event.error === 'not-allowed') {
-          toast.error('Microphone permission denied');
+          toast.error('Microphone access was blocked. Allow it and try again.');
         } else {
           toast.error('Voice input failed. Try again.');
         }
@@ -135,7 +135,7 @@ export function useSpeechToText(lang?: string) {
         recognition.start();
         setIsListening(true);
       } catch {
-        toast.error('Could not start voice input');
+        toast.error('Could not start voice input. Try again.');
         setIsListening(false);
       }
     },
@@ -159,5 +159,11 @@ export function useSpeechToText(lang?: string) {
     };
   }, []);
 
-  return { isListening, isSupported, startListening, stopListening, toggleListening };
+  return {
+    isListening,
+    isSupported,
+    startListening,
+    stopListening,
+    toggleListening,
+  };
 }

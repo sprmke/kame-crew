@@ -42,3 +42,14 @@ next-env.d.ts
 
 # ESLint
 .eslintcache
+
+# Local design review exports
+generated_images/
+
+# Editor workspace files
+*.code-workspace
+
+# Obsidian local UI state (vault content stays tracked)
+docs/.obsidian/workspace.json
+docs/.obsidian/workspace-mobile.json
+docs/.obsidian/graph.json

@@ -75,10 +75,8 @@ export function TokenUsageMeter({
   maxClassName,
   barClassName,
 }: TokenUsageMeterProps) {
-  const { used: animatedUsed, percent: animatedPercent } = useAnimatedTokenUsage(
-    used,
-    usagePercent
-  );
+  const { used: animatedUsed, percent: animatedPercent } =
+    useAnimatedTokenUsage(used, usagePercent);
 
   return (
     <div className={className}>
@@ -88,7 +86,7 @@ export function TokenUsageMeter({
           labelClassName
         )}
       >
-        Token Usage
+        Token usage
       </p>
       <p
         className={cn(
@@ -112,7 +110,8 @@ export function TokenUsageMeter({
         durationMs={TOKEN_USAGE_ANIMATION_MS}
         className={cn(
           'mt-1.5 h-1.5',
-          isMaxedOut && '[&>div]:from-destructive [&>div]:via-destructive/80 [&>div]:to-destructive/60',
+          isMaxedOut &&
+            '[&>div]:from-destructive [&>div]:via-destructive/80 [&>div]:to-destructive/60',
           barClassName
         )}
       />

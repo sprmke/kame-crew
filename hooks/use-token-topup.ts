@@ -31,7 +31,7 @@ export function useTokenTopup() {
       window.location.href = sessionResponse.data.url;
     } catch (error) {
       console.error('Error creating top-up checkout session:', error);
-      toast.error('Failed to start checkout. Please try again.');
+      toast.error('Could not start checkout. Try again.');
     } finally {
       setIsLoading(false);
     }

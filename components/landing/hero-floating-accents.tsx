@@ -61,7 +61,9 @@ export function HeroFloatingAccents() {
             <p className="text-[10px] font-medium text-muted-foreground">
               Multi-model AI
             </p>
-            <p className="text-sm font-bold text-foreground">Gemini · GPT · Claude</p>
+            <p className="text-sm font-bold text-foreground">
+              Gemini · GPT · Claude
+            </p>
           </div>
         </div>
       </div>

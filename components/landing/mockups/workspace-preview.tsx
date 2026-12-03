@@ -1,6 +1,7 @@
 import Image from 'next/image';
 
-import { MessageSquare, Sparkles } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
+import { BrandIcon } from '@/components/common/logo';
 
 import { aiAssistantsList } from '@/services/AiAssistantsList';
 
@@ -99,7 +100,7 @@ export function WorkspacePreview({ glow = true }: { glow?: boolean }) {
 
         <div className="col-span-3 flex flex-col bg-background p-5">
           <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-            <Sparkles className="h-6 w-6 text-primary" />
+            <BrandIcon className="h-9 w-9" />
             <p className="text-sm font-bold">How can I assist you?</p>
             <div className="mt-2.5 w-full max-w-[260px] space-y-1.5">
               {workspaceActiveCompanion.sampleQuestions.slice(0, 2).map((q) => (
@@ -158,7 +159,7 @@ export function WorkspacePreview({ glow = true }: { glow?: boolean }) {
                 className="rounded-sm"
               />
               <p className="truncate text-[10px] font-medium">
-                Gemini 2.0 Flash
+                Gemini 2.5 Flash
               </p>
             </div>
           </div>
@@ -191,7 +192,7 @@ export function CompanionsPreview({ glow = true }: { glow?: boolean }) {
     <BrowserFrame title="assistants" glow={glow}>
       <div className="min-h-[380px] p-5">
         <p className="section-eyebrow text-[9px]">Onboarding</p>
-        <h3 className="text-sm font-bold">Choose your AI companions</h3>
+        <h3 className="text-sm font-bold">Choose your companions</h3>
         <div className="mt-4 grid grid-cols-3 gap-2.5">
           {onboardingShowcaseCompanions.map((assistant, i) => (
             <div

@@ -6,21 +6,21 @@ import { ScrollReveal } from './scroll-reveal';
 const pillars = [
   {
     icon: Users,
-    title: 'Personal, not generic',
+    title: 'Distinct identities',
     description:
-      'Each companion has a name, avatar, and specialty. Switch contexts without losing your flow.',
+      'Each companion has a name, face, and specialty. Switch between them without starting over.',
   },
   {
     icon: Wand2,
-    title: 'Custom by design',
+    title: 'Custom instructions',
     description:
-      'Tailor instructions, pick models, and shape personalities that match how you actually work.',
+      'Write the instructions, pick the model, and set the tone for each companion.',
   },
   {
     icon: Layers,
-    title: 'One workspace, many minds',
+    title: 'One workspace',
     description:
-      'Sidebar, chat, and settings in harmony — no tab juggling, no context switching fatigue.',
+      "The companion list, chat, and settings share one screen, so you don't need extra tabs.",
   },
 ];
 
@@ -31,14 +31,14 @@ export function FeaturesDarkSection() {
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <ScrollReveal className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-chart-2">
-            Built Different
+            Design principles
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            AI that feels like a team, not a tool
+            Built around your companions
           </h2>
           <p className="mt-5 text-lg text-white/70">
-            We designed every pixel around the idea that your AI assistants
-            should have identity, purpose, and a home.
+            Each companion has a name, face, and instructions, and they all live
+            in one workspace.
           </p>
         </ScrollReveal>
 
@@ -64,10 +64,7 @@ export function FeaturesDarkSection() {
 
 export function PhilosophySection() {
   return (
-    <section
-      id="philosophy"
-      className="landing-philosophy-pattern scroll-mt-24 py-24 sm:py-32"
-    >
+    <section id="philosophy" className="scroll-mt-24 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <ScrollReveal>
@@ -76,26 +73,22 @@ export function PhilosophySection() {
               Intelligence with personality
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-              Most AI apps feel like talking to the same bot in different skins.
-              AI Companion gives each assistant a distinct voice, visual identity,
-              and purpose — so you always know who you&apos;re working with.
+              Each companion has a name, a face, and its own instructions, so
+              you know who you&apos;re talking to.
             </p>
             <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              From onboarding to daily chat, every interaction is crafted to
-              feel personal, premium, and delightfully fast.
+              Setup is quick, and chat stays out of your way.
             </p>
           </ScrollReveal>
 
           <ScrollReveal delay={150} direction="left">
             <div className="surface-card p-8 sm:p-10">
               <blockquote className="text-xl font-medium leading-relaxed text-foreground sm:text-2xl">
-                &ldquo;The best AI experience isn&apos;t the smartest model —
-                it&apos;s the one that understands{' '}
-                <span className="landing-gradient-text">your context</span> and
-                feels like it was built for you.&rdquo;
+                &ldquo;A model that knows your context is more useful than a
+                smarter one that doesn&apos;t.&rdquo;
               </blockquote>
               <p className="mt-6 text-sm font-semibold text-muted-foreground">
-                — The AI Companion team
+                The KameCrew team
               </p>
             </div>
           </ScrollReveal>

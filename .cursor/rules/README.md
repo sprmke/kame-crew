@@ -1,4 +1,4 @@
-# Cursor rules — Kame Crew
+# Cursor rules — KameCrew
 
 After clone: `npm run setup:ai-tooling`.
 

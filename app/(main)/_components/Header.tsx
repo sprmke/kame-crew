@@ -86,11 +86,16 @@ function Header() {
               className="w-[220px] rounded-2xl border-border/50 shadow-elevated-lg"
               align="end"
             >
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="cursor-pointer rounded-xl"
-                onClick={() => setOpenUserProfile(true)}
+                // Let the dropdown finish closing before opening the dialog.
+                // Opening it inside the menu close can leave body pointer-events
+                // locked at none after the dialog is dismissed.
+                onClick={() =>
+                  window.setTimeout(() => setOpenUserProfile(true), 0)
+                }
               >
                 <UserCircle2 />
                 Profile
@@ -102,7 +107,7 @@ function Header() {
                 onClick={handleLogout}
               >
                 <LogOut />
-                Logout
+                Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -25,8 +25,11 @@ export default function WorkspaceShell() {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('chat');
   const { collapsed: leftCollapsed, toggle: toggleLeft } =
     useSidebarCollapsed('left');
-  const { collapsed: rightCollapsed, toggle: toggleRight, expand: expandRight } =
-    useSidebarCollapsed('right');
+  const {
+    collapsed: rightCollapsed,
+    toggle: toggleRight,
+    expand: expandRight,
+  } = useSidebarCollapsed('right');
   const { assistant, isWorkspaceLoading } = useContext(AssistantContext);
 
   useWorkspaceBootstrap();

@@ -30,7 +30,11 @@ import { cn } from '@/lib/utils';
 type ChatThread = {
   _id: Id<'chatThreads'>;
   title: string;
-  messages: { role: 'user' | 'assistant'; content: string; createdAt: number }[];
+  messages: {
+    role: 'user' | 'assistant';
+    content: string;
+    createdAt: number;
+  }[];
   updatedAt: number;
   assistantId: Id<'userAiAssistants'>;
   userId: Id<'users'>;
@@ -70,8 +74,12 @@ interface ThreadSheetProps {
 export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
   const { user } = useContext(AuthContext);
   const { assistant } = useContext(AssistantContext);
-  const { currentThreadId, setCurrentThreadId, isThreadSheetOpen, setIsThreadSheetOpen } =
-    useContext(ThreadContext);
+  const {
+    currentThreadId,
+    setCurrentThreadId,
+    isThreadSheetOpen,
+    setIsThreadSheetOpen,
+  } = useContext(ThreadContext);
 
   const [deletingId, setDeletingId] = useState<Id<'chatThreads'> | null>(null);
   const [threadToDelete, setThreadToDelete] = useState<ChatThread | null>(null);
@@ -90,10 +98,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
     setIsThreadSheetOpen(false);
   };
 
-  const handleDeleteClick = (
-    e: React.MouseEvent,
-    thread: ChatThread
-  ) => {
+  const handleDeleteClick = (e: React.MouseEvent, thread: ChatThread) => {
     e.stopPropagation();
     setThreadToDelete(thread);
   };
@@ -112,7 +117,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
       }
       toast.success('Chat deleted');
     } catch {
-      toast.error('Failed to delete chat');
+      toast.error('Could not delete the chat. Try again.');
     } finally {
       setDeletingId(null);
     }
@@ -130,7 +135,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
       {/* Backdrop */}
       <div
         className={cn(
-          'absolute inset-0 z-30 bg-background/60 backdrop-blur-sm transition-opacity duration-300',
+          'absolute inset-0 z-30 bg-black/65 backdrop-blur-sm transition-opacity duration-300 dark:bg-black/75',
           isThreadSheetOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
@@ -151,7 +156,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-border/40 px-5 py-4">
           <div>
-            <h2 className="text-[15px] font-bold">Chat History</h2>
+            <h2 className="text-[15px] font-bold">Chat history</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {assistant?.name}
             </p>
@@ -173,7 +178,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
             className="w-full rounded-2xl shadow-soft"
           >
             <MessageSquarePlus className="h-4 w-4" />
-            New Chat
+            New chat
           </Button>
         </div>
 
@@ -188,7 +193,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
               </div>
               <p className="text-sm font-medium">No chats yet</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Start a conversation to see it here.
+                Start a chat and it will show up here.
               </p>
             </div>
           ) : (
@@ -228,7 +233,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
                   <span className="font-medium text-foreground">
                     &ldquo;{threadToDelete.title}&rdquo;
                   </span>{' '}
-                  will be permanently removed. This cannot be undone.
+                  will be deleted with its messages. You can&apos;t undo this.
                 </>
               ) : null}
             </AlertDialogDescription>

@@ -5,7 +5,10 @@ import React, { useContext, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 import Header from '@/app/(main)/_components/Header';
-import { LoadingScreen, getRouteLoadingVariant } from '@/components/common/loading-screen';
+import {
+  LoadingScreen,
+  getRouteLoadingVariant,
+} from '@/components/common/loading-screen';
 
 import { AuthContext } from '@/context/AuthContext';
 import { AssistantContext } from '@/context/AssistantContext';

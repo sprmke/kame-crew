@@ -62,12 +62,9 @@ export function ModelSelector({
   return (
     <Select value={resolvedValue} onValueChange={onValueChange}>
       <SelectTrigger
-        className={cn(
-          'w-full rounded-2xl px-3.5 text-sm',
-          className
-        )}
+        className={cn('w-full rounded-2xl px-3.5 text-sm', className)}
       >
-        <SelectValue placeholder="Select Model" />
+        <SelectValue placeholder="Select model" />
       </SelectTrigger>
       <SelectContent>
         {aiModelOptions.map(({ id, logo, name }) => (

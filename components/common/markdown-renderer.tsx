@@ -59,7 +59,6 @@ const components: Components = {
   img({ src, alt }) {
     if (!src || typeof src !== 'string') return null;
     return (
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
         alt={alt ?? ''}
@@ -70,7 +69,9 @@ const components: Components = {
   table({ children }) {
     return (
       <div className="my-3 overflow-x-auto rounded-xl border border-border/50">
-        <table className="my-0 w-full border-collapse text-sm">{children}</table>
+        <table className="my-0 w-full border-collapse text-sm">
+          {children}
+        </table>
       </div>
     );
   },

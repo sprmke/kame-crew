@@ -6,21 +6,21 @@ import { ScrollReveal } from './scroll-reveal';
 const testimonials = [
   {
     quote:
-      'Having separate companions for coding and writing changed how I work. Each one stays in character and remembers its role.',
+      "I use one companion for code and one for writing. I don't have to explain my role again.",
     author: 'Sarah K.',
     role: 'Software Engineer',
     rating: 5,
   },
   {
     quote:
-      'The onboarding flow is gorgeous. I picked three companions in under a minute and was chatting immediately.',
+      'I picked three companions during setup and started chatting right away.',
     author: 'Marcus T.',
     role: 'Content Creator',
     rating: 5,
   },
   {
     quote:
-      'Finally an AI app that doesn\'t feel like a generic chat window. The workspace layout is exactly what I needed.',
+      'The three-panel layout keeps my companions and chats visible. I stopped opening a second tab.',
     author: 'Elena R.',
     role: 'Product Designer',
     rating: 5,
@@ -34,10 +34,10 @@ export function TestimonialsSection() {
         <ScrollReveal className="mx-auto max-w-2xl text-center">
           <p className="section-eyebrow">Reviews</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-            Loved by builders and creators
+            A few notes from users
           </h2>
           <p className="mt-5 text-lg text-muted-foreground">
-            See why people choose AI Companion for their daily AI workflow.
+            How people use their companions day to day.
           </p>
         </ScrollReveal>
 

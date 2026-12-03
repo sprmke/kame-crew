@@ -49,11 +49,7 @@ export function WorkspaceSidebar({
       <div
         className={cn(
           'panel-surface flex h-full min-h-0 flex-col overflow-hidden',
-          collapsed
-            ? 'px-2 py-3'
-            : isLeft
-              ? 'px-3 py-4'
-              : 'p-0'
+          collapsed ? 'px-2 py-3' : isLeft ? 'px-3 py-4' : 'p-0'
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>

@@ -197,7 +197,7 @@ export default function HeroVideoDialog({
         {thumbnail ? (
           <div className="relative overflow-hidden rounded-3xl border border-border/50 shadow-elevated-lg">
             {thumbnail}
-            <div className="pointer-events-none absolute inset-0 bg-foreground/20 transition-opacity group-hover:bg-foreground/30" />
+            <div className="pointer-events-none absolute inset-0 bg-black/70 transition-colors group-hover:bg-black/80 dark:bg-black/55 dark:group-hover:bg-black/65" />
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="flex items-center gap-2 rounded-full border border-white/20 bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-soft transition-transform group-hover:scale-105">
                 <Play className="h-4 w-4 fill-current" />

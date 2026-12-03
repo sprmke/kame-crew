@@ -37,7 +37,9 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to render diagram');
+          setError(
+            err instanceof Error ? err.message : 'Could not render the diagram'
+          );
         }
       }
     }

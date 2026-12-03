@@ -1,10 +1,12 @@
 import React, { useContext } from 'react';
 
-import { ChevronRight, Lock, Sparkles, Zap } from 'lucide-react';
+import { ChevronRight, Lock, Zap } from 'lucide-react';
+import { BrandIcon } from '@/components/common/logo';
 
 import { AssistantContext } from '@/context/AssistantContext';
-import { PRO_PLAN_TOKENS, TOKEN_TOPUP_TOKENS } from '@/hooks/use-token-usage';
+import { TOKEN_TOPUP_TOKENS } from '@/hooks/use-token-usage';
 import { BlurFade } from '@/components/magicui/blur-fade';
+import { normalizeSampleQuestions } from '@/lib/sample-questions';
 import { cn } from '@/lib/utils';
 
 interface ChatEmptyUIProps {
@@ -42,30 +44,29 @@ function ChatEmptyUI({
         {isOutOfCredits ? (
           <Zap className="h-7 w-7" />
         ) : (
-          <Sparkles className="h-7 w-7" />
+          <BrandIcon className="h-12 w-12" />
         )}
       </div>
       <h2 className="landing-gradient-text text-center text-3xl font-bold sm:text-4xl">
         {isOutOfCredits
           ? isPro
-            ? 'Monthly token limit reached'
+            ? 'Monthly limit reached'
             : "You're out of tokens"
-          : 'How can I assist you?'}
+          : assistant?.name
+            ? `Ask ${assistant.name} anything`
+            : 'Start a conversation'}
       </h2>
       <p className="mt-3 max-w-md text-center text-sm text-muted-foreground">
         {isOutOfCredits
           ? isPro
-            ? `You've used your Pro allowance for this month. Buy a ${TOKEN_TOPUP_TOKENS.toLocaleString()}-token top-up from your account, or wait for your subscription to renew.`
-            : 'Upgrade to Pro for 10,000 tokens per month, or buy a one-time token top-up from your account.'
-          : assistant?.name
-            ? `${assistant.name} is ready. Pick a suggestion or type your own message.`
-            : 'Pick a suggestion or type your own message.'}
+            ? `You've used this month's Pro tokens. Buy a ${TOKEN_TOPUP_TOKENS.toLocaleString()}-token top-up from your account, or wait for your plan to renew.`
+            : 'Upgrade to Pro for 10,000 tokens a month, or buy a one-time top-up from your account.'
+          : 'Pick a suggestion or type your own message.'}
       </p>
 
       <div className="mt-8 w-full max-w-lg">
-        {assistant?.sampleQuestions
-          ?.filter((suggestion) => suggestion.trim())
-          .map((suggestion: string, index: number) => (
+        {normalizeSampleQuestions(assistant?.sampleQuestions).map(
+          (suggestion, index) => (
             <BlurFade key={index} delay={0.15 * index}>
               <button
                 type="button"

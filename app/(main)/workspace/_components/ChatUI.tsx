@@ -144,7 +144,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
       const remaining = MAX_IMAGES - pendingImages.length;
       if (remaining <= 0) {
-        toast.error(`Maximum ${MAX_IMAGES} images allowed`);
+        toast.error(`You can attach up to ${MAX_IMAGES} images`);
         return;
       }
 
@@ -155,7 +155,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
           [...prev, ...compressed].slice(0, MAX_IMAGES)
         );
       } catch {
-        toast.error('Failed to process image');
+        toast.error('Could not process that image. Try another one.');
       }
     },
     [pendingImages.length]
@@ -250,7 +250,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     }
 
     onSendMessage(message);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per pending message
+    // Run once per pending message.
   }, [pendingChatMessage, assistant?._id, user?._id]);
 
   const onSendMessage = async (suggestionMessage?: string) => {
@@ -324,7 +324,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
         } catch {
           // Non-JSON error body; fall through to generic message.
         }
-        throw new Error(serverError ?? 'Failed to send message.');
+        throw new Error(serverError ?? 'Could not send your message.');
       }
 
       const reader = response.body.getReader();
@@ -397,7 +397,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       if (!accumulated.trim()) {
         // Drop the empty assistant bubble and the user message.
         setMessages((prev) => prev.slice(0, assistantStarted ? -2 : -1));
-        toast.error('The AI returned an empty response. Please try again.');
+        toast.error('The AI sent an empty reply. Try again.');
         return;
       }
 
@@ -413,7 +413,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
           await updateUserCredits(finalMessage, accumulated, usage);
         } catch (creditError) {
           console.error('Failed to update token usage:', creditError);
-          toast.error('Message sent, but token usage could not be updated.');
+          toast.error('Message sent, but your token count did not update.');
         }
 
         setIsSyncing(true);
@@ -458,7 +458,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
       const errorMessage = error instanceof Error ? error.message : undefined;
 
-      toast.error(errorMessage ?? 'Failed to send message. Please try again.');
+      toast.error(errorMessage ?? 'Could not send your message. Try again.');
       setIsLoading(false);
     }
   };
@@ -711,7 +711,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             disabled={isChatBusy}
             placeholder={
               isMaxedOut
-                ? 'Out of tokens — open account to top up or upgrade'
+                ? 'Out of tokens. Top up or upgrade to keep chatting'
                 : isListening
                   ? 'Listening…'
                   : 'Type your message...'

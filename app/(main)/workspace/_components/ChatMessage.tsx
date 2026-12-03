@@ -60,7 +60,7 @@ function ChatMessage({
           {assistantImage && (
             <Image
               src={assistantImage}
-              alt="Assistant"
+              alt="Companion"
               width={44}
               height={44}
               className="h-11 w-11 shrink-0 rounded-xl object-cover ring-2 ring-primary/15"

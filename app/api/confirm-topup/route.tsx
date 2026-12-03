@@ -31,7 +31,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (session.mode !== 'payment' || session.metadata?.type !== 'token_topup') {
+    if (
+      session.mode !== 'payment' ||
+      session.metadata?.type !== 'token_topup'
+    ) {
       return NextResponse.json(
         { error: 'Invalid session type' },
         { status: 400 }
@@ -58,7 +61,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('Error confirming top-up:', error);
     return NextResponse.json(
-      { error: 'Failed to confirm top-up' },
+      { error: 'Could not confirm the top-up' },
       { status: 500 }
     );
   }

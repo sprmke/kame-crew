@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('Error reconciling top-ups:', error);
     return NextResponse.json(
-      { error: 'Failed to reconcile top-ups' },
+      { error: 'Could not check your top-ups' },
       { status: 500 }
     );
   }
