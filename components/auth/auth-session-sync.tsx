@@ -94,8 +94,12 @@ export function AuthSessionSync({ children }: { children: React.ReactNode }) {
           email: authUser.email,
         });
 
-        if (!cancelled && result) {
-          setUser(result);
+        if (!cancelled) {
+          if (result) {
+            setUser(result);
+          } else {
+            localStorage.removeItem('user_token');
+          }
         }
       } catch (error) {
         console.error('AuthSessionSync error:', error);
