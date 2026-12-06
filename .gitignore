@@ -54,3 +54,6 @@ generated_images/
 docs/.obsidian/workspace.json
 docs/.obsidian/workspace-mobile.json
 docs/.obsidian/graph.json
+
+# Python bytecode (the incident intake is run by the workflow)
+__pycache__/
