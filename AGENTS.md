@@ -22,10 +22,12 @@ npm run build          # production build
 npm run start          # production server
 npm run lint / lint:fix
 npm run format
+npm run test            # Vitest, pure logic in lib/**/*.test.ts; no DB, Convex or server needed
 stripe listen --forward-to localhost:3000/api/webhook   # local webhooks
 ```
 
-There is **no test runner**. Do not invent a `test` script. Verify with `npm run lint` and `npm run build`.
+Vitest covers pure logic only (no DOM, no Convex, no Stripe network calls). Still verify everything else
+with `npm run lint`, `npm run type-check` and `npm run build`.
 
 ## Architecture
 
