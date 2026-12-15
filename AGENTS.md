@@ -29,6 +29,10 @@ stripe listen --forward-to localhost:3000/api/webhook   # local webhooks
 Vitest covers pure logic only (no DOM, no Convex, no Stripe network calls). Still verify everything else
 with `npm run lint`, `npm run type-check` and `npm run build`.
 
+`npm run test` needs Node >=20.19 or >=22.12 (Vitest's nested `vite@7.3.8`). Not declared in `package.json`'s
+`engines`: that field also gates `npm run build`/Vercel's deploy, which doesn't run tests and shouldn't be
+blocked by a dev-only requirement. Check your local Node version (`node -v`) if `npm run test` fails to start.
+
 ## Architecture
 
 ```text
