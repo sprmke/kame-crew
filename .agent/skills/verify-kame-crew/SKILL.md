@@ -58,13 +58,16 @@ node $C query users:GetUser '{"email":"local-test@kame.test"}'   # read a row
   since `up`. Any entry is a finding unless the feature's Gotchas name it.
 - `query` runs a Convex **query** on the local backend only; mutations are refused by the backend.
 - One headless Chromium per worktree stays open between commands, so a dialog opened by one command is still open.
+- The test session lives only in the page's memory: a full reload or a new browser (`doctor` says
+  `browser: stopped`) signs it out. `open` then fails with `the test session is gone`; run `login local` again.
 - Never Google OAuth or a real account; never coordinates.
 
 ## Evidence
 
 `node $C screenshot [--name <slug>] [--pr <n>] [--width 375|768|1280] [--full]` writes
 `~/Projects/personal-projects/kame-ops/state/evidence/kame-crew-<pr|local>/<HEAD>/<name>-<width>.png`, where
-`st-agent evidence upload` finds it. The width stays for later commands. Never commit media.
+`st-agent evidence upload` finds it. The width stays for later commands. The Next.js dev indicator is hidden in
+screenshots. Never commit media.
 
 - Drive the real user path (links, buttons, forms), not internal setters or test-only endpoints.
 - Capture the action and the resulting state with `errors` empty, and check the side effect with `query` (the

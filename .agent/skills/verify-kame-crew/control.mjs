@@ -468,6 +468,11 @@ async function startBackend(state) {
     );
   }
   const live = container();
+  if (!live)
+    fail(
+      'the Convex backend container exited right after it started',
+      'run up again; if it repeats, read docker events for the image'
+    );
   state.container = { id: live.id, name: CONTAINER, started: live.started };
   writeState(state);
   const version = await waitFor(
@@ -701,9 +706,17 @@ async function up() {
     await startBrowser(state);
     session = await connect(state);
     const signedIn = await signInOnLocalBackend(session.page, state);
+    await armHook(session.page);
+    appendErrors('up', session.errors);
     state.phase = 'ready';
     writeState(state);
-    return { ok: true, reused: false, ...publicState(state), signedIn };
+    return {
+      ok: true,
+      reused: false,
+      ...publicState(state),
+      signedIn,
+      errors: session.errors,
+    };
   } catch (error) {
     if (session)
       error.extra = { url: session.page.url(), errors: session.errors };
@@ -1067,12 +1080,13 @@ async function navigate(page, state, target, out) {
     out.status = response?.status();
     out.navigation = 'load';
   }
-  out.arrived = Boolean(
-    await waitFor(() => {
-      const now = new URL(page.url());
-      return now.pathname === want.pathname && now.search === want.search;
-    }, 30_000)
-  );
+  await waitFor(() => isAt(page, want), 30_000);
+  return want;
+}
+
+function isAt(page, want) {
+  const now = new URL(page.url());
+  return now.pathname === want.pathname && now.search === want.search;
 }
 
 async function signIn(page, state, out) {
@@ -1112,7 +1126,8 @@ async function drive(command, args, flags) {
   const out = { ok: true };
   try {
     errors.push(...(await drainHook(page)));
-    if (command === 'open') await navigate(page, state, args[0], out);
+    const want =
+      command === 'open' && (await navigate(page, state, args[0], out));
     if (command === 'login') await signIn(page, state, out);
     assertOrigin(page, state.origin);
     if (command === 'click') {
@@ -1151,6 +1166,14 @@ async function drive(command, args, flags) {
       writeState({ ...state, width: flags.width });
     }
     out.settled = await settle(page, inflight);
+    if (want) {
+      out.arrived = isAt(page, want);
+      if (!out.arrived && new URL(page.url()).pathname === '/sign-in')
+        fail(
+          `${want.pathname} sent the browser to /sign-in: the test session is gone`,
+          'run login local, then open again'
+        );
+    }
     if (!out.settled)
       out.pending = [...inflight].slice(0, 5).map((r) => r.url());
     assertOrigin(page, state.origin);
@@ -1168,7 +1191,11 @@ async function drive(command, args, flags) {
         width,
       });
       fs.mkdirSync(path.dirname(out.file), { recursive: true });
-      await page.screenshot({ path: out.file, fullPage: Boolean(flags.full) });
+      await page.screenshot({
+        path: out.file,
+        fullPage: Boolean(flags.full),
+        style: 'nextjs-portal { display: none !important; }',
+      });
       Object.assign(out, { head, dirty: gitDirty() });
     }
   } catch (error) {
