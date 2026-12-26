@@ -730,12 +730,13 @@ async function adopt(existing) {
   if (existing?.phase === 'starting' && sameProcess(existing.owner)) {
     const ready = await waitFor(() => {
       const now = readState();
+      if (now?.phase === 'ready') return now;
       if (!now || !sameProcess(now.owner))
         fail(
           'the up that was starting failed',
           `read ${DIR}/*.log, then run up`
         );
-      return now.phase === 'ready' && now;
+      return null;
     }, 900_000);
     if (!ready)
       fail(

@@ -11,8 +11,8 @@ companions. The ten curated companions (Jack, Emma, Olivia, Liam, Harry, James, 
 U=$(node $C query users:GetUser '{"email":"local-test@kame.test"}' | node -e 'process.stdin.on("data",d=>console.log(JSON.parse(d).value._id))')
 ```
 
-Conventions: find names with `snapshot`; 1280 and 375 render different layouts (phone has a bottom bar with
-Companions, Chat and Settings), so prove a UI change at both; a screenshot width stays set until the next `--width`.
+Conventions: find names with `snapshot`; 1280, 768 and 375 render different layouts (phone has a bottom bar with
+Companions, Chat and Settings), so prove a UI change at all three; a screenshot width stays set until the next `--width`.
 Journeys build on each other in this order: sign in, onboarding, then the rest.
 
 | Feature                         | Route         | File                                           |
