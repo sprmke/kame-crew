@@ -97,6 +97,9 @@ All user-owned rows carry `userId`. Every query and mutation must filter by the 
 | OpenCode    | this file + `.opencode/README.md`                     |
 
 Setup: `npm run setup:ai-tooling`. Drift: `npm run check:ai-tooling-sync`.
+
+Prove UI and flow changes with skill `verify-kame-crew` (`.agent/skills/verify-kame-crew/`): it launches this worktree on its own local Convex backend, signs in with the local test account, drives the app and captures screenshots. Its self-test: `node --test .agent/skills/verify-kame-crew/control.test.mjs`.
+
 MCP servers: `context7`, `markitdown`, `playwright`.
 
 ## Global agent skills
