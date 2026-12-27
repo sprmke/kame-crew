@@ -990,6 +990,10 @@ const ERROR_HOOK = () => {
   if (window.__verifyPending) return;
   const pending = new Set();
   window.__verifyPending = pending;
+  const loaded = new WeakSet();
+  window.__verifyLoaded = loaded;
+  for (const type of ['load', 'error'])
+    document.addEventListener(type, (event) => loaded.add(event.target), true);
   const watch = (url) => {
     const entry = {
       url: URL.canParse(url, location.href)
@@ -1079,7 +1083,19 @@ export async function pagePending(page) {
           );
         })
         .map((img) => img.currentSrc || img.src);
-      return [...open, ...loading];
+      const fetching = [
+        ...document.querySelectorAll(
+          'script[src]:not([nomodule]), link[rel="stylesheet"][href]'
+        ),
+      ]
+        .map((el) => [el, el.src || el.href])
+        .filter(
+          ([el, url]) =>
+            !window.__verifyLoaded.has(el) &&
+            !performance.getEntriesByName(url).length
+        )
+        .map(([, url]) => url);
+      return [...open, ...loading, ...fetching];
     });
   } catch {
     return null;

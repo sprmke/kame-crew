@@ -261,7 +261,7 @@ test('withLock lets one process in at a time, and a killed holder frees it', asy
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('pagePending sees fetches, aborts and images across commands', async (t) => {
+test('pagePending sees fetches, aborts, images and scripts across commands', async (t) => {
   const { chromium } = await import('playwright-core');
   let browser;
   try {
@@ -271,12 +271,11 @@ test('pagePending sees fetches, aborts and images across commands', async (t) =>
     return t.skip('no preinstalled headless Chromium');
   }
   const server = http.createServer((req, res) => {
-    if (req.url.startsWith('/slow'))
-      return setTimeout(() => res.end('done'), 1500);
+    if (req.url.startsWith('/slow')) return setTimeout(() => res.end(''), 1500);
     res.setHeader('Content-Type', 'text/html');
     res.end(
       req.url === '/boot'
-        ? '<!doctype html><p>boot</p><script>fetch("/slow?boot")</script>'
+        ? '<!doctype html><script nomodule src="/slow?nomodule"></script><p>boot</p><script>fetch("/slow?boot")</script>'
         : '<!doctype html><p>hi</p>'
     );
   });
@@ -313,6 +312,15 @@ test('pagePending sees fetches, aborts and images across commands', async (t) =>
     });
     await armHook(page);
     assert.deepEqual(await pagePending(page), [`${origin}/slow?img`]);
+    await settled(page);
+
+    await page.evaluate(() => {
+      const script = document.createElement('script');
+      script.src = '/slow?script';
+      document.head.append(script);
+    });
+    await armHook(page);
+    assert.deepEqual(await pagePending(page), [`${origin}/slow?script`]);
     await settled(page);
 
     const fresh = await browser.newPage();
