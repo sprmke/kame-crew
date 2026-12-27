@@ -14,11 +14,11 @@ Open the site root.
 
 Preconditions: `up`.
 
-| Action  | Command                                                              | Proof                                                                              |
-| ------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Open    | `node $C open /`                                                     | `"url"` ends `/`, `errors` empty                                                   |
-| Read    | `node $C snapshot`                                                   | heading "Your personal companions for every journey", link "Continue to Workspace" |
-| Capture | `node $C screenshot --name landing --width 1280`, then `--width 375` | two PNGs                                                                           |
+| Action  | Command                                                                                  | Proof                                                                              |
+| ------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Open    | `node $C open /`                                                                         | `"url"` ends `/`, `errors` empty                                                   |
+| Read    | `node $C snapshot`                                                                       | heading "Your personal companions for every journey", link "Continue to Workspace" |
+| Capture | `node $C screenshot --name landing --width 1280`, then `--width 768`, then `--width 375` | three PNGs                                                                         |
 
 ## Gotchas
 

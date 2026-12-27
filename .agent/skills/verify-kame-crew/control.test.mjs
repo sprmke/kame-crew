@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 import {
   armHook,
+  arrival,
+  captureRefusal,
   containerRemoval,
   evidencePath,
   installHook,
@@ -198,6 +200,29 @@ test('servedConvexUrl reads the URL the bundle passes to ConvexReactClient', () 
   assert.equal(servedConvexUrl('no client here'), null);
 });
 
+test('arrival fails an open that did not reach its route', () => {
+  const at = (p) => `http://127.0.0.1:3403${p}`;
+  assert.equal(arrival(at('/workspace'), at('/workspace')), null);
+  assert.equal(arrival(at('/workspace?tab=1'), at('/workspace?tab=1#x')), null);
+  assert.match(
+    arrival(at('/workspace'), at('/sign-in')).message,
+    /the test session is gone/
+  );
+  const redirected = arrival(at('/workspace'), at('/assistants'));
+  assert.match(redirected.message, /open \/workspace landed on \/assistants/);
+  assert.ok(redirected.hint);
+  assert.ok(arrival(at('/workspace?tab=1'), at('/workspace')));
+});
+
+test('captureRefusal refuses an unsettled screenshot unless asked', () => {
+  assert.equal(captureRefusal(true, {}), null);
+  assert.match(captureRefusal(false, {}).message, /did not settle/);
+  assert.equal(captureRefusal(false, { 'allow-unsettled': true }), null);
+  assert.deepEqual(parseArgs(['screenshot', '--allow-unsettled']).flags, {
+    'allow-unsettled': true,
+  });
+});
+
 test('containerRemoval removes only a confirmed container and reports failures', () => {
   const recorded = { id: 'abc', started: 't1' };
   const live = { id: 'abc', started: 't1', root: ROOT };
@@ -246,6 +271,7 @@ const output = (child) =>
 test('withLock lets one process in at a time, and a killed holder frees it', async (t) => {
   if (process.platform !== 'darwin') return t.skip('takeover lock needs macOS');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lock-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const lock = path.join(dir, 'takeover.lock');
   const runs = await Promise.all(
     [1, 2, 3, 4].map(() => output(lockChild(lock, 200)))
@@ -265,18 +291,16 @@ test('withLock lets one process in at a time, and a killed holder frees it', asy
   await new Promise((resolve) => holder.stdout.once('data', resolve));
   holder.kill('SIGKILL');
   assert.equal(await withLock(lock, async () => 'freed', 5_000), 'freed');
-  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('pagePending sees fetches, aborts, images and scripts across commands', async (t) => {
   const { chromium } = await import('playwright-core');
-  let browser;
-  try {
-    browser = await chromium.launch();
-  } catch (error) {
-    if (!/Executable doesn't exist/.test(error.message)) throw error;
-    return t.skip('no preinstalled headless Chromium');
-  }
+  const executablePath = chromium.executablePath();
+  if (!fs.existsSync(executablePath)) return t.skip('no preinstalled Chromium');
+  const browser = await chromium.launch({
+    executablePath,
+    args: ['--headless=new'],
+  });
   const server = http.createServer((req, res) => {
     if (req.url.startsWith('/stream')) {
       res.write('first');

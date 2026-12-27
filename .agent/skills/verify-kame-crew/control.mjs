@@ -75,7 +75,8 @@ Usage: node .agent/skills/verify-kame-crew/control.mjs <command> [args] [--flags
                          query users:GetUser '{"email":"${TEST_USERS.local}"}'
   screenshot             PNG once the layout settles, under kame-ops/state/evidence
                          --name <a-z0-9-> (default: the path), --pr <number>,
-                         --width 375|768|1280 (kept for later commands), --full
+                         --width 375|768|1280 (kept for later commands), --full;
+                         refuses an unsettled page unless --allow-unsettled
   down [--dry-run]       stop only what up started (checked by PID, start time and
                          folder) and the local backend; keeps logs and evidence
 `;
@@ -95,7 +96,13 @@ const COMMANDS = {
   query: { args: [1, 2] },
   screenshot: {
     args: [0, 0],
-    flags: { name: 'value', pr: 'value', width: 'value', full: 'boolean' },
+    flags: {
+      name: 'value',
+      pr: 'value',
+      width: 'value',
+      full: 'boolean',
+      'allow-unsettled': 'boolean',
+    },
   },
 };
 
@@ -1260,6 +1267,30 @@ async function navigate(page, state, target, out) {
   return want;
 }
 
+export function arrival(wantHref, atHref) {
+  const want = new URL(wantHref);
+  const at = new URL(atHref);
+  if (at.pathname === want.pathname && at.search === want.search) return null;
+  if (at.pathname === '/sign-in')
+    return {
+      message: `${want.pathname} sent the browser to /sign-in: the test session is gone`,
+      hint: 'run login local, then open again',
+    };
+  return {
+    message: `open ${want.pathname}${want.search} landed on ${at.pathname}${at.search}`,
+    hint: 'the app redirected: check the feature map for that route, or open the page it landed on',
+  };
+}
+
+export function captureRefusal(settled, flags) {
+  if (settled || flags['allow-unsettled']) return null;
+  return {
+    message:
+      'the page did not settle, so the screenshot could show a loading or moving page',
+    hint: 'run wait-settle, then screenshot again; pass --allow-unsettled to capture a loading state on purpose',
+  };
+}
+
 function isAt(page, want) {
   const now = new URL(page.url());
   return now.pathname === want.pathname && now.search === want.search;
@@ -1343,12 +1374,9 @@ async function drive(command, args, flags) {
     }
     out.settled = await settle(page, inflight);
     if (want) {
-      out.arrived = isAt(page, want);
-      if (!out.arrived && new URL(page.url()).pathname === '/sign-in')
-        fail(
-          `${want.pathname} sent the browser to /sign-in: the test session is gone`,
-          'run login local, then open again'
-        );
+      const missed = arrival(want.href, page.url());
+      out.arrived = !missed;
+      if (missed) fail(missed.message, missed.hint);
     }
     if (!out.settled) {
       const urls = [...inflight].map((r) => r.url());
@@ -1360,6 +1388,8 @@ async function drive(command, args, flags) {
     if (command === 'snapshot')
       out.snapshot = await page.locator('body').ariaSnapshot();
     if (command === 'screenshot') {
+      const refused = captureRefusal(out.settled, flags);
+      if (refused) fail(refused.message, refused.hint);
       const width = page.viewportSize().width;
       const head = gitHead();
       out.file = evidencePath({
