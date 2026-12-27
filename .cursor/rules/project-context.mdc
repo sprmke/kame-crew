@@ -11,7 +11,8 @@ Read `AGENTS.md` first. It is the canonical brief for every provider.
 - Convex owns data and real-time queries. `convex/schema.ts` is the schema.
 - Google OAuth for auth. Eden AI for chat. Stripe for credits and Pro.
 - **npm is canonical** (`package-lock.json`). Ignore `bun.lock` and `pnpm-lock.yaml`.
-- No test runner exists. Verify with `npm run lint` and `npm run build`.
+- Vitest covers pure logic (`lib/**/*.test.ts`). Verify with `npm run lint`, `npm run type-check`, `npm run test`
+  and `npm run build`.
 
 Where to edit:
 

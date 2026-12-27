@@ -8,7 +8,7 @@ Setup and verification:
 Development:
 
 - `npm run dev` plus `npx convex dev`
-- `npm run lint` / `lint:fix` / `type-check` / `build`
+- `npm run lint` / `lint:fix` / `type-check` / `test` / `build`
 - `npm run format`
 
 Checks before a PR: `/kc-check-before-pr`
