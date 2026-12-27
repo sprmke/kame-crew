@@ -22,5 +22,7 @@ Preconditions: `up`.
 
 ## Gotchas
 
-- Signed in, the CTA and the logo point at `/workspace`. Signed-out links are not mapped yet, since `up` signs in.
+- Signed in, the CTA and the logo point at the app home: `/assistants` until the account has companions (a fresh
+  `up`), `/workspace` after onboarding, whatever the CTA label says. Signed-out links are not mapped yet, since `up`
+  signs in.
 - The hero animates: take screenshots after the command reports `"settled": true`.

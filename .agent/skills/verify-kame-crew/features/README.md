@@ -1,7 +1,8 @@
 # KameCrew feature map
 
 `C=.agent/skills/verify-kame-crew/control.mjs`. Baseline: `node $C up` (it signs in once), `node $C doctor` ok.
-`down` wipes the database, so every `up` starts from an empty one.
+`down` wipes the database, so `up` after `down` starts from an empty one; an `up` that reuses a running one
+(`"reused": true`) keeps its data.
 
 Data after the first sign-in: **Local Test Admin** (`local-test@kame.test`), 5,000 credits, Free plan, no
 companions. The ten curated companions (Jack, Emma, Olivia, Liam, Harry, James, William, Mia, Ava, Ethan) come from

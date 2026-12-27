@@ -27,8 +27,9 @@ First run: up to 10 minutes (image pull, first compile). Later runs: about 15 se
 everything is healthy reuses it (`"reused": true`). Logs: `.local/verify/next.log`, `.local/verify/convex.log`;
 state (PIDs with start times, container id, ports, width): `.local/verify/state.json`.
 
-The database starts empty each `up`: there is no seed script. The first sign-in creates **Local Test Admin**
-(`local-test@kame.test`, 5,000 credits, Free plan) with no companions, so the app opens on onboarding.
+The database starts empty on a fresh `up` (after `down`; a reused `up` keeps the data): there is no seed script.
+The first sign-in creates **Local Test Admin** (`local-test@kame.test`, 5,000 credits, Free plan) with no companions,
+so the app opens on onboarding. When a journey needs an empty account, run `down`, then `up`.
 
 ## Doctor
 

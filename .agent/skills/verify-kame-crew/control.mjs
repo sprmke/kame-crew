@@ -16,6 +16,7 @@ const PROFILE = path.join(DIR, 'chrome-profile');
 const CONVEX_CWD = path.join(DIR, 'convex-cwd');
 const CONVEX_ENV = path.join(DIR, 'convex.env');
 const ERRORS_LOG = path.join(DIR, 'errors.jsonl');
+const TAKEOVER_LOCK = path.join(DIR, 'takeover.lock');
 const LOGS = {
   next: path.join(DIR, 'next.log'),
   convex: path.join(DIR, 'convex.log'),
@@ -335,6 +336,42 @@ function claimState() {
     return { mine: false, state: readState() };
   } finally {
     fs.rmSync(temp, { force: true });
+  }
+}
+
+const readOwner = (lock) => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(lock, 'owner.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+export async function withLock(lock, fn, ms = 120_000) {
+  const owner = { pid: process.pid, start: startOf(process.pid) };
+  const acquired = await waitFor(() => {
+    const temp = `${lock}.${process.pid}`;
+    fs.mkdirSync(temp, { recursive: true });
+    fs.writeFileSync(path.join(temp, 'owner.json'), JSON.stringify(owner));
+    try {
+      fs.renameSync(temp, lock);
+      return true;
+    } catch (error) {
+      if (!['EEXIST', 'ENOTEMPTY'].includes(error.code)) throw error;
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+    const holder = readOwner(lock);
+    if (holder && !sameProcess(holder))
+      fs.rmSync(lock, { recursive: true, force: true });
+    return false;
+  }, ms);
+  if (!acquired)
+    fail(`another up has held ${lock} for ${ms / 1000}s`, 'run down, then up');
+  try {
+    return await fn();
+  } finally {
+    fs.rmSync(lock, { recursive: true, force: true });
   }
 }
 
@@ -662,14 +699,21 @@ async function startBrowser(state) {
     stdio: 'ignore',
   });
   child.unref();
+  state.browser = track(child.pid, DIR);
+  writeState(state);
   const cdpPort = await waitFor(
     () =>
       fs.existsSync(portFile) &&
       Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]),
     20_000
   );
-  if (!cdpPort) fail('headless Chromium did not start', 'run down, then up');
-  state.browser = { ...track(child.pid, DIR), cdpPort };
+  if (!cdpPort) {
+    await stopGroup('browser', state.browser);
+    delete state.browser;
+    writeState(state);
+    fail('headless Chromium did not start', 'run down, then up');
+  }
+  state.browser.cdpPort = cdpPort;
   writeState(state);
 }
 
@@ -685,8 +729,7 @@ async function up() {
   if (!claim.mine) return adopt(claim.state);
   const state = claim.state;
   const interrupted = async () => {
-    await teardown(state);
-    fs.rmSync(STATE_FILE, { force: true });
+    await release(state);
     process.exit(130);
   };
   process.once('SIGINT', interrupted).once('SIGTERM', interrupted);
@@ -720,8 +763,7 @@ async function up() {
   } catch (error) {
     if (session)
       error.extra = { url: session.page.url(), errors: session.errors };
-    await teardown(state);
-    fs.rmSync(STATE_FILE, { force: true });
+    await release(state);
     throw error;
   }
 }
@@ -759,8 +801,17 @@ async function adopt(existing) {
       'run down, then up'
     );
   }
-  if (existing) await teardown(existing);
-  fs.rmSync(STATE_FILE, { force: true });
+  const results = await withLock(TAKEOVER_LOCK, async () => {
+    const now = readState();
+    return existing && JSON.stringify(now) === JSON.stringify(existing)
+      ? release(existing)
+      : [];
+  });
+  if (results.some((result) => result.failed))
+    fail(
+      'could not stop what an earlier up left running',
+      'check Docker Desktop, then run down'
+    );
   return up();
 }
 
@@ -775,6 +826,26 @@ async function stopGroup(name, proc, dryRun) {
   return { name, pid: proc.pid, stopped: true };
 }
 
+export function containerRemoval(mine, dryRun, remove) {
+  if (!mine) return { skipped: 'not the container up started' };
+  if (dryRun) return { wouldStop: true };
+  try {
+    remove();
+    return { stopped: true };
+  } catch (error) {
+    const text = error.stderr?.toString().trim() || error.message;
+    return { failed: stripVTControlCharacters(text).slice(0, 300) };
+  }
+}
+
+async function release(state) {
+  const results = await teardown(state);
+  if (results.some((result) => result.failed))
+    writeState({ ...state, phase: 'failed' });
+  else fs.rmSync(STATE_FILE, { force: true });
+  return results;
+}
+
 async function teardown(state, dryRun = false) {
   const results = [];
   for (const name of ['browser', 'next', 'convex']) {
@@ -782,16 +853,12 @@ async function teardown(state, dryRun = false) {
     if (result) results.push(result);
   }
   if (state.container?.id) {
-    const mine = containerOwned(state.container);
-    if (mine && !dryRun) probe('docker', ['rm', '-f', state.container.id]);
     results.push({
       name: 'convex backend',
       container: state.container.name,
-      ...(mine
-        ? dryRun
-          ? { wouldStop: true }
-          : { stopped: true }
-        : { skipped: 'not the container up started' }),
+      ...containerRemoval(containerOwned(state.container), dryRun, () =>
+        sh('docker', ['rm', '-f', state.container.id])
+      ),
     });
   }
   if (!dryRun) {
@@ -816,13 +883,17 @@ async function down(_command, _args, flags) {
     );
   }
   const dryRun = Boolean(flags['dry-run']);
-  const results = await teardown(state, dryRun);
-  if (!dryRun) fs.rmSync(STATE_FILE, { force: true });
+  const results = dryRun ? await teardown(state, true) : await release(state);
+  const failed = results.some((result) => result.failed);
   return {
-    ok: true,
+    ok: !failed,
     dryRun,
     results,
     kept: [...Object.values(LOGS), EVIDENCE_ROOT],
+    ...(failed && {
+      error: 'could not remove the convex backend container',
+      hint: 'check Docker Desktop, then run down again',
+    }),
   };
 }
 
@@ -907,8 +978,41 @@ async function doctor() {
   };
 }
 
-const ERROR_HOOK = () => {
-  if (window.__verifyErrors) return;
+const ERROR_HOOK = (carried) => {
+  const until = Date.now() + 60_000;
+  if (window.__verifyPending) {
+    for (const url of carried)
+      window.__verifyPending.carried.push({ url, until });
+    return;
+  }
+  const pending = {
+    open: new Set(),
+    carried: carried.map((url) => ({ url, until })),
+  };
+  window.__verifyPending = pending;
+  const watch = (url) => {
+    const entry = {
+      url: URL.canParse(url, location.href)
+        ? new URL(url, location.href).href
+        : url,
+    };
+    pending.open.add(entry);
+    return () => pending.open.delete(entry);
+  };
+  const originalFetch = window.fetch;
+  window.fetch = function (input, init) {
+    const settled = watch(input?.url ?? String(input));
+    return originalFetch.call(this, input, init).finally(settled);
+  };
+  const { open, send } = XMLHttpRequest.prototype;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this.__verifyUrl = String(url);
+    return open.call(this, method, url, ...rest);
+  };
+  XMLHttpRequest.prototype.send = function (body) {
+    this.addEventListener('loadend', watch(this.__verifyUrl), { once: true });
+    return send.call(this, body);
+  };
   const buffer = [];
   window.__verifyErrors = buffer;
   const original = console.error;
@@ -930,6 +1034,8 @@ const ERROR_HOOK = () => {
   );
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
+      const i = pending.carried.findIndex(({ url }) => url === entry.name);
+      if (i >= 0) pending.carried.splice(i, 1);
       if (entry.responseStatus >= 400)
         buffer.push({
           type: 'http',
@@ -948,14 +1054,31 @@ async function drainHook(page) {
   }
 }
 
-async function armHook(page) {
-  await page.evaluate(ERROR_HOOK).catch(() => {});
+export async function armHook(page, carried = []) {
+  await page.evaluate(ERROR_HOOK, carried).catch(() => {});
   await drainHook(page);
+}
+
+export async function pagePending(page) {
+  try {
+    return await page.evaluate(() => {
+      const pending = window.__verifyPending;
+      if (!pending) return [];
+      const now = Date.now();
+      pending.carried = pending.carried.filter(({ until }) => until > now);
+      return [...pending.open, ...pending.carried].map(({ url }) => url);
+    });
+  } catch {
+    return null;
+  }
 }
 
 async function connect(state) {
   const { chromium } = await import('playwright-core');
-  if (!owned(state.browser)) await startBrowser(state);
+  if (!owned(state.browser) || !state.browser.cdpPort) {
+    await stopGroup('browser', state.browser);
+    await startBrowser(state);
+  }
   const browser = await chromium.connectOverCDP(
     `http://127.0.0.1:${state.browser.cdpPort}`
   );
@@ -1033,7 +1156,8 @@ async function settle(page, inflight) {
   await page.waitForLoadState('load');
   for (let i = 0, stable = 0, last = null; i < 150; i++) {
     await page.waitForTimeout(100);
-    const signature = inflight.size ? null : await layoutSignature(page);
+    const busy = inflight.size || (await pagePending(page))?.length !== 0;
+    const signature = busy ? null : await layoutSignature(page);
     stable = signature && signature === last ? stable + 1 : 0;
     if (stable >= 5) return true;
     last = signature;
@@ -1175,8 +1299,12 @@ async function drive(command, args, flags) {
           'run login local, then open again'
         );
     }
-    if (!out.settled)
-      out.pending = [...inflight].slice(0, 5).map((r) => r.url());
+    if (!out.settled) {
+      const urls = [...inflight].map((r) => r.url());
+      out.pending = [
+        ...new Set([...urls, ...((await pagePending(page)) ?? [])]),
+      ].slice(0, 5);
+    }
     assertOrigin(page, state.origin);
     if (command === 'snapshot')
       out.snapshot = await page.locator('body').ariaSnapshot();
@@ -1206,7 +1334,10 @@ async function drive(command, args, flags) {
       hint: error.hint ?? 'run snapshot, then doctor',
     });
   } finally {
-    await armHook(page);
+    await armHook(
+      page,
+      [...inflight].map((r) => r.url())
+    );
     appendErrors(command, errors);
     out.url = page.url();
     out.title = await page.title().catch(() => '');

@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  armHook,
+  containerRemoval,
   evidencePath,
   isLocalUrl,
   isOwned,
+  pagePending,
   parseArgs,
   resolveOnOrigin,
   servedConvexUrl,
+  withLock,
 } from './control.mjs';
 
 const CONTROL = fileURLToPath(new URL('./control.mjs', import.meta.url));
@@ -187,4 +194,87 @@ test('servedConvexUrl reads the URL the bundle passes to ConvexReactClient', () 
     ''
   );
   assert.equal(servedConvexUrl('no client here'), null);
+});
+
+test('containerRemoval reports a failed docker rm instead of stopped', () => {
+  assert.deepEqual(
+    containerRemoval(false, false, () => {}),
+    { skipped: 'not the container up started' }
+  );
+  assert.deepEqual(
+    containerRemoval(true, true, () => {}),
+    { wouldStop: true }
+  );
+  assert.deepEqual(
+    containerRemoval(true, false, () => {}),
+    { stopped: true }
+  );
+  const failed = containerRemoval(true, false, () => {
+    throw new Error('Cannot connect to the Docker daemon');
+  });
+  assert.equal(failed.stopped, undefined);
+  assert.match(failed.failed, /Docker daemon/);
+});
+
+test('withLock runs one holder at a time and recovers a dead holder', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lock-'));
+  const lock = path.join(dir, 'takeover.lock');
+  const log = [];
+  const hold = (name) =>
+    withLock(lock, async () => {
+      log.push(`${name} in`);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      log.push(`${name} out`);
+      return name;
+    });
+  assert.deepEqual(await Promise.all([hold('a'), hold('b')]), ['a', 'b']);
+  assert.deepEqual(log.slice(0, 2), [log[0], log[0].replace('in', 'out')]);
+
+  fs.mkdirSync(lock);
+  fs.writeFileSync(
+    path.join(lock, 'owner.json'),
+    JSON.stringify({ pid: 999_999, start: 'Thu Jan  1 00:00:00 1970' })
+  );
+  assert.equal(await withLock(lock, async () => 'recovered'), 'recovered');
+  assert.ok(!fs.existsSync(lock));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('pagePending sees requests that outlive the command that started them', async (t) => {
+  const { chromium } = await import('playwright-core');
+  if (!fs.existsSync(chromium.executablePath()))
+    return t.skip('no preinstalled Chromium');
+  const server = http.createServer((req, res) => {
+    if (req.url.startsWith('/slow'))
+      return setTimeout(() => res.end('done'), 1500);
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><title>t</title><p>hi</p>');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(origin);
+    await armHook(page);
+    await page.evaluate(() => {
+      fetch('/slow?fetch');
+    });
+    assert.deepEqual(await pagePending(page), [`${origin}/slow?fetch`]);
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await pagePending(page), []);
+
+    await page.goto(origin);
+    await page.evaluate(() => {
+      window.keep = new Image();
+      window.keep.src = '/slow?img';
+    });
+    await armHook(page, [`${origin}/slow?img`]);
+    assert.deepEqual(await pagePending(page), [`${origin}/slow?img`]);
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await pagePending(page), []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
 });

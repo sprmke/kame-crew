@@ -1,8 +1,8 @@
 # Sign in with the local test account
 
 `/sign-in` offers **Continue with Google** and, only in a non-production build, **Use local test account**, which
-creates or reuses **Local Test Admin** (`local-test@kame.test`) and lands on `/assistants`, or on `/workspace` once
-the user has companions.
+creates or reuses **Local Test Admin** (`local-test@kame.test`) and always lands on `/assistants`, even when the
+user already has companions (then the page offers **Go to workspace**).
 
 ## Sub-features
 
@@ -16,14 +16,16 @@ Open `/sign-in` (the landing footer links to it).
 
 Preconditions: `doctor` ok ("app answers" proves the button is offered).
 
-| Action           | Command                                                          | Proof                                                      |
-| ---------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
-| Sign in          | `node $C login local`                                            | `"url"` ends `/assistants` (no companions) or `/workspace` |
-| Who is signed in | `node $C snapshot`                                               | `button "Local Test Admin"` in the header                  |
-| The row          | `node $C query users:GetUser '{"email":"local-test@kame.test"}'` | `value.credits` is 5000 on a fresh `up`                    |
+| Action           | Command                                                          | Proof                                                     |
+| ---------------- | ---------------------------------------------------------------- | --------------------------------------------------------- |
+| Sign in          | `node $C login local`                                            | `"url"` ends `/assistants`                                |
+| Who is signed in | `node $C snapshot`                                               | at 768 or 1280, `button "Local Test Admin"` in the header |
+| The row          | `node $C query users:GetUser '{"email":"local-test@kame.test"}'` | `value.credits` is 5000 on a fresh `up`                   |
 
 ## Gotchas
 
 - `up` already signs in once; `login local` again is harmless.
+- At 375 the header hides the name and the test user has no picture, so the account button has no name (#13). On a
+  phone width prove the session with `open /assistants`: `"url"` stays `/assistants`, not `/sign-in`.
 - `down` deletes the browser profile and the database; sign in again after `up`.
 - The test user has an empty picture, so opening Profile logs errors about an empty `src` (#12, see profile.md).
