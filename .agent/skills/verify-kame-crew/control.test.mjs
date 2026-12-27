@@ -22,6 +22,7 @@ import {
 } from './control.mjs';
 
 const CONTROL = fileURLToPath(new URL('./control.mjs', import.meta.url));
+const ROOT = path.resolve(path.dirname(CONTROL), '../../..');
 
 test('--help exits 0 and lists every command', () => {
   const help = execFileSync(process.execPath, [CONTROL, '--help']).toString();
@@ -197,20 +198,25 @@ test('servedConvexUrl reads the URL the bundle passes to ConvexReactClient', () 
   assert.equal(servedConvexUrl('no client here'), null);
 });
 
-test('containerRemoval reports a failed docker rm instead of stopped', () => {
-  assert.deepEqual(
-    containerRemoval(false, false, () => {}),
-    { skipped: 'not the container up started' }
+test('containerRemoval removes only a confirmed container and reports failures', () => {
+  const recorded = { id: 'abc', started: 't1' };
+  const live = { id: 'abc', started: 't1', root: ROOT };
+  const removal = (seen, dryRun, remove = () => {}) =>
+    containerRemoval(recorded, seen, dryRun, remove);
+  assert.deepEqual(removal(null, false), {
+    skipped: 'not the container up started',
+  });
+  assert.deepEqual(removal({ ...live, started: 't2' }, false), {
+    skipped: 'not the container up started',
+  });
+  assert.match(
+    removal({ unreachable: 'Cannot connect to the Docker daemon' }, false)
+      .failed,
+    /docker inspect failed: Cannot connect/
   );
-  assert.deepEqual(
-    containerRemoval(true, true, () => {}),
-    { wouldStop: true }
-  );
-  assert.deepEqual(
-    containerRemoval(true, false, () => {}),
-    { stopped: true }
-  );
-  const failed = containerRemoval(true, false, () => {
+  assert.deepEqual(removal(live, true), { wouldStop: true });
+  assert.deepEqual(removal(live, false), { stopped: true });
+  const failed = removal(live, false, () => {
     throw new Error('Cannot connect to the Docker daemon');
   });
   assert.equal(failed.stopped, undefined);
@@ -237,7 +243,8 @@ const output = (child) =>
     child.on('exit', () => resolve(text));
   });
 
-test('withLock lets one process in at a time, and a killed holder frees it', async () => {
+test('withLock lets one process in at a time, and a killed holder frees it', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('takeover lock needs macOS');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lock-'));
   const lock = path.join(dir, 'takeover.lock');
   const runs = await Promise.all(
@@ -271,6 +278,10 @@ test('pagePending sees fetches, aborts, images and scripts across commands', asy
     return t.skip('no preinstalled headless Chromium');
   }
   const server = http.createServer((req, res) => {
+    if (req.url.startsWith('/stream')) {
+      res.write('first');
+      return setTimeout(() => res.end('last'), 1500);
+    }
     if (req.url.startsWith('/slow')) return setTimeout(() => res.end(''), 1500);
     res.setHeader('Content-Type', 'text/html');
     res.end(
@@ -293,6 +304,10 @@ test('pagePending sees fetches, aborts, images and scripts across commands', asy
       fetch('/slow?fetch');
     });
     assert.deepEqual(await pagePending(page), [`${origin}/slow?fetch`]);
+    await settled(page);
+
+    await page.evaluate(() => fetch('/stream').then(() => {}));
+    assert.deepEqual(await pagePending(page), [`${origin}/stream`]);
     await settled(page);
 
     await page.evaluate(() => {
@@ -322,6 +337,21 @@ test('pagePending sees fetches, aborts, images and scripts across commands', asy
     await armHook(page);
     assert.deepEqual(await pagePending(page), [`${origin}/slow?script`]);
     await settled(page);
+    await page.evaluate(() => {
+      const again = document.createElement('script');
+      again.src = '/slow?script';
+      document.head.append(again);
+    });
+    assert.deepEqual(await pagePending(page), [`${origin}/slow?script`]);
+    await settled(page);
+
+    await page.evaluate(() => console.error('between commands'));
+    await installHook(page);
+    assert.equal(
+      await page.evaluate(() => window.__verifyErrors.length),
+      1,
+      'installHook kept the error buffered before it'
+    );
 
     const fresh = await browser.newPage();
     await installHook(fresh);

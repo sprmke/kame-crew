@@ -2,7 +2,8 @@
 
 `/sign-in` offers **Continue with Google** and, only in a non-production build, **Use local test account**, which
 creates or reuses **Local Test Admin** (`local-test@kame.test`) and always lands on `/assistants`, even when the
-user already has companions (then the page offers **Go to workspace**).
+user already has companions: it lists the suggested companions not yet added (pick one, then **Continue**), and
+offers **Go to workspace** only once every suggested companion is added.
 
 ## Sub-features
 

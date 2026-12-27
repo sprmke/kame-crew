@@ -419,25 +419,26 @@ async function convexQuery(convexUrl, name, args) {
 
 function container() {
   const format = `{{.Id}}|{{.State.StartedAt}}|{{index .Config.Labels "${ROOT_LABEL}"}}`;
-  const [id, started, root] = probe('docker', [
-    'inspect',
-    '-f',
-    format,
-    CONTAINER,
-  ]).split('|');
+  let out;
+  try {
+    out = sh('docker', ['inspect', '-f', format, CONTAINER]);
+  } catch (error) {
+    const text = error.stderr?.toString().trim() || error.message;
+    if (/no such (object|container)/i.test(text)) return null;
+    return { unreachable: stripVTControlCharacters(text).slice(0, 300) };
+  }
+  const [id, started, root] = out.split('|');
   return id ? { id, started, root } : null;
 }
 
-const containerOwned = (recorded) => {
-  const live = container();
-  return Boolean(
+const isContainer = (recorded, live) =>
+  Boolean(
     recorded?.id &&
-      live &&
-      live.id === recorded.id &&
+      live?.id === recorded.id &&
       live.started === recorded.started &&
       live.root === ROOT
   );
-};
+const containerOwned = (recorded) => isContainer(recorded, container());
 
 function spawnLogged(args, { cwd, env, log }) {
   const out = fs.openSync(log, 'w');
@@ -487,13 +488,13 @@ async function startBackend(state) {
   } catch (error) {
     fail(
       `docker could not start the Convex backend: ${String(error.stderr ?? error.message).slice(0, 400)}`,
-      container()
+      container()?.id
         ? `container ${CONTAINER} already exists: if docker inspect shows label ${ROOT_LABEL}=${ROOT}, remove it with docker rm -f ${CONTAINER}`
         : 'start Docker Desktop, then run up again'
     );
   }
   const live = container();
-  if (!live)
+  if (!live?.id)
     fail(
       'the Convex backend container exited right after it started',
       'run up again; if it repeats, read docker events for the image'
@@ -832,8 +833,11 @@ async function stopGroup(name, proc, dryRun) {
   return { name, pid: proc.pid, stopped: true };
 }
 
-export function containerRemoval(mine, dryRun, remove) {
-  if (!mine) return { skipped: 'not the container up started' };
+export function containerRemoval(recorded, live, dryRun, remove) {
+  if (live?.unreachable)
+    return { failed: `docker inspect failed: ${live.unreachable}` };
+  if (!isContainer(recorded, live))
+    return { skipped: 'not the container up started' };
   if (dryRun) return { wouldStop: true };
   try {
     remove();
@@ -862,7 +866,7 @@ async function teardown(state, dryRun = false) {
     results.push({
       name: 'convex backend',
       container: state.container.name,
-      ...containerRemoval(containerOwned(state.container), dryRun, () =>
+      ...containerRemoval(state.container, container(), dryRun, () =>
         sh('docker', ['rm', '-f', state.container.id])
       ),
     });
@@ -986,7 +990,10 @@ async function doctor() {
   };
 }
 
-const ERROR_HOOK = () => {
+const LOADING_ELEMENTS =
+  'script[src]:not([nomodule]), link[rel="stylesheet"][href]';
+
+const ERROR_HOOK = (loadingElements) => {
   if (window.__verifyPending) return;
   const pending = new Set();
   window.__verifyPending = pending;
@@ -994,6 +1001,8 @@ const ERROR_HOOK = () => {
   window.__verifyLoaded = loaded;
   for (const type of ['load', 'error'])
     document.addEventListener(type, (event) => loaded.add(event.target), true);
+  for (const el of document.querySelectorAll(loadingElements))
+    if (performance.getEntriesByName(el.src || el.href).length) loaded.add(el);
   const watch = (url) => {
     const entry = {
       url: URL.canParse(url, location.href)
@@ -1006,7 +1015,25 @@ const ERROR_HOOK = () => {
   const originalFetch = window.fetch;
   window.fetch = function (input, init) {
     const settled = watch(input?.url ?? String(input));
-    return originalFetch.call(this, input, init).finally(settled);
+    return originalFetch.call(this, input, init).then(
+      (response) => {
+        if (!response.body) {
+          settled();
+          return response;
+        }
+        const reader = response.clone().body.getReader();
+        const drain = () =>
+          reader
+            .read()
+            .then(({ done }) => (done ? settled() : drain()), settled);
+        drain();
+        return response;
+      },
+      (error) => {
+        settled();
+        throw error;
+      }
+    );
   };
   const { open, send } = XMLHttpRequest.prototype;
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
@@ -1056,19 +1083,22 @@ async function drainHook(page) {
   }
 }
 
+const injectHook = (page) =>
+  page.evaluate(ERROR_HOOK, LOADING_ELEMENTS).catch(() => {});
+
 export async function armHook(page) {
-  await page.evaluate(ERROR_HOOK).catch(() => {});
+  await injectHook(page);
   await drainHook(page);
 }
 
 export async function installHook(page) {
-  await page.addInitScript(ERROR_HOOK);
-  await armHook(page);
+  await page.addInitScript(ERROR_HOOK, LOADING_ELEMENTS);
+  await injectHook(page);
 }
 
 export async function pagePending(page) {
   try {
-    return await page.evaluate(() => {
+    return await page.evaluate((loadingElements) => {
       if (!window.__verifyPending) return null;
       const open = [...window.__verifyPending].map(({ url }) => url);
       const loading = [...document.images]
@@ -1083,20 +1113,11 @@ export async function pagePending(page) {
           );
         })
         .map((img) => img.currentSrc || img.src);
-      const fetching = [
-        ...document.querySelectorAll(
-          'script[src]:not([nomodule]), link[rel="stylesheet"][href]'
-        ),
-      ]
-        .map((el) => [el, el.src || el.href])
-        .filter(
-          ([el, url]) =>
-            !window.__verifyLoaded.has(el) &&
-            !performance.getEntriesByName(url).length
-        )
-        .map(([, url]) => url);
+      const fetching = [...document.querySelectorAll(loadingElements)]
+        .filter((el) => !window.__verifyLoaded.has(el))
+        .map((el) => el.src || el.href);
       return [...open, ...loading, ...fetching];
-    });
+    }, LOADING_ELEMENTS);
   } catch {
     return null;
   }
