@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -11,6 +11,7 @@ import {
   armHook,
   containerRemoval,
   evidencePath,
+  installHook,
   isLocalUrl,
   isOwned,
   pagePending,
@@ -216,43 +217,75 @@ test('containerRemoval reports a failed docker rm instead of stopped', () => {
   assert.match(failed.failed, /Docker daemon/);
 });
 
-test('withLock runs one holder at a time and recovers a dead holder', async () => {
+const LOCK_CHILD = `
+  import { withLock } from ${JSON.stringify(new URL('./control.mjs', import.meta.url).href)};
+  const { LOCK: lock, HOLD: hold } = process.env;
+  await withLock(lock, async () => {
+    console.log('in', Date.now());
+    await new Promise((resolve) => setTimeout(resolve, Number(hold)));
+    console.log('out', Date.now());
+  });
+`;
+const lockChild = (lock, hold) =>
+  spawn(process.execPath, ['--input-type=module', '-e', LOCK_CHILD], {
+    env: { ...process.env, LOCK: lock, HOLD: `${hold}` },
+  });
+const output = (child) =>
+  new Promise((resolve) => {
+    let text = '';
+    child.stdout.on('data', (d) => (text += d));
+    child.on('exit', () => resolve(text));
+  });
+
+test('withLock lets one process in at a time, and a killed holder frees it', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lock-'));
   const lock = path.join(dir, 'takeover.lock');
-  const log = [];
-  const hold = (name) =>
-    withLock(lock, async () => {
-      log.push(`${name} in`);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      log.push(`${name} out`);
-      return name;
-    });
-  assert.deepEqual(await Promise.all([hold('a'), hold('b')]), ['a', 'b']);
-  assert.deepEqual(log.slice(0, 2), [log[0], log[0].replace('in', 'out')]);
-
-  fs.mkdirSync(lock);
-  fs.writeFileSync(
-    path.join(lock, 'owner.json'),
-    JSON.stringify({ pid: 999_999, start: 'Thu Jan  1 00:00:00 1970' })
+  const runs = await Promise.all(
+    [1, 2, 3, 4].map(() => output(lockChild(lock, 200)))
   );
-  assert.equal(await withLock(lock, async () => 'recovered'), 'recovered');
-  assert.ok(!fs.existsSync(lock));
+  const spans = runs
+    .map((text) =>
+      text
+        .match(/in (\d+)\nout (\d+)/)
+        .slice(1)
+        .map(Number)
+    )
+    .sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < spans.length; i++)
+    assert.ok(spans[i][0] >= spans[i - 1][1], `holders overlap: ${spans}`);
+
+  const holder = lockChild(lock, 60_000);
+  await new Promise((resolve) => holder.stdout.once('data', resolve));
+  holder.kill('SIGKILL');
+  assert.equal(await withLock(lock, async () => 'freed', 5_000), 'freed');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('pagePending sees requests that outlive the command that started them', async (t) => {
+test('pagePending sees fetches, aborts and images across commands', async (t) => {
   const { chromium } = await import('playwright-core');
-  if (!fs.existsSync(chromium.executablePath()))
-    return t.skip('no preinstalled Chromium');
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch (error) {
+    if (!/Executable doesn't exist/.test(error.message)) throw error;
+    return t.skip('no preinstalled headless Chromium');
+  }
   const server = http.createServer((req, res) => {
     if (req.url.startsWith('/slow'))
       return setTimeout(() => res.end('done'), 1500);
     res.setHeader('Content-Type', 'text/html');
-    res.end('<!doctype html><title>t</title><p>hi</p>');
+    res.end(
+      req.url === '/boot'
+        ? '<!doctype html><p>boot</p><script>fetch("/slow?boot")</script>'
+        : '<!doctype html><p>hi</p>'
+    );
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  const settled = async (page) => {
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await pagePending(page), []);
+  };
   try {
     const page = await browser.newPage();
     await page.goto(origin);
@@ -261,18 +294,32 @@ test('pagePending sees requests that outlive the command that started them', asy
       fetch('/slow?fetch');
     });
     assert.deepEqual(await pagePending(page), [`${origin}/slow?fetch`]);
-    await page.waitForTimeout(2000);
+    await settled(page);
+
+    await page.evaluate(() => {
+      const stop = new AbortController();
+      fetch('/slow?abort', { signal: stop.signal }).catch(() => {});
+      stop.abort();
+    });
+    await page.waitForTimeout(100);
     assert.deepEqual(await pagePending(page), []);
 
     await page.goto(origin);
     await page.evaluate(() => {
-      window.keep = new Image();
-      window.keep.src = '/slow?img';
+      const img = document.createElement('img');
+      img.src = '/slow?img';
+      img.width = img.height = 20;
+      document.body.append(img);
     });
-    await armHook(page, [`${origin}/slow?img`]);
+    await armHook(page);
     assert.deepEqual(await pagePending(page), [`${origin}/slow?img`]);
-    await page.waitForTimeout(2000);
-    assert.deepEqual(await pagePending(page), []);
+    await settled(page);
+
+    const fresh = await browser.newPage();
+    await installHook(fresh);
+    await fresh.goto(`${origin}/boot`);
+    assert.deepEqual(await pagePending(fresh), [`${origin}/slow?boot`]);
+    await settled(fresh);
   } finally {
     await browser.close();
     server.close();

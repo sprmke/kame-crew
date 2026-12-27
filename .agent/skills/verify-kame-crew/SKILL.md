@@ -12,7 +12,8 @@ worktree root: `C=.agent/skills/verify-kame-crew/control.mjs`, then `node $C --h
 
 ## Launch
 
-`node $C up` needs Docker Desktop running. It:
+`node $C up` needs Docker Desktop running and refuses while your own `next dev` serves from this worktree (both
+would write `.next`). It:
 
 1. starts a self-hosted Convex backend (`ghcr.io/convex/convex-backend`, pinned digest) in a container named
    `kame-crew-verify-<hash of the worktree path>`, on free loopback ports, with an empty database;

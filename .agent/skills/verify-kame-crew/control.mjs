@@ -339,39 +339,27 @@ function claimState() {
   }
 }
 
-const readOwner = (lock) => {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(lock, 'owner.json'), 'utf8'));
-  } catch {
-    return null;
-  }
-};
+const O_EXLOCK = 0x20;
 
 export async function withLock(lock, fn, ms = 120_000) {
-  const owner = { pid: process.pid, start: startOf(process.pid) };
-  const acquired = await waitFor(() => {
-    const temp = `${lock}.${process.pid}`;
-    fs.mkdirSync(temp, { recursive: true });
-    fs.writeFileSync(path.join(temp, 'owner.json'), JSON.stringify(owner));
+  if (process.platform !== 'darwin')
+    fail('the takeover lock needs macOS', 'run up on the Mac');
+  const { O_RDWR, O_CREAT, O_NONBLOCK } = fs.constants;
+  const flags = O_RDWR | O_CREAT | O_EXLOCK | O_NONBLOCK;
+  const fd = await waitFor(() => {
     try {
-      fs.renameSync(temp, lock);
-      return true;
+      return fs.openSync(lock, flags);
     } catch (error) {
-      if (!['EEXIST', 'ENOTEMPTY'].includes(error.code)) throw error;
-    } finally {
-      fs.rmSync(temp, { recursive: true, force: true });
+      if (error.code !== 'EAGAIN') throw error;
+      return null;
     }
-    const holder = readOwner(lock);
-    if (holder && !sameProcess(holder))
-      fs.rmSync(lock, { recursive: true, force: true });
-    return false;
   }, ms);
-  if (!acquired)
+  if (!fd)
     fail(`another up has held ${lock} for ${ms / 1000}s`, 'run down, then up');
   try {
     return await fn();
   } finally {
-    fs.rmSync(lock, { recursive: true, force: true });
+    fs.closeSync(fd);
   }
 }
 
@@ -588,6 +576,23 @@ async function pushFunctions(state) {
   }
 }
 
+function refuseOwnNext() {
+  const own = probe('lsof', ['-nP', '-iTCP', '-sTCP:LISTEN', '-t'])
+    .split('\n')
+    .map(Number)
+    .find(
+      (pid) =>
+        pid &&
+        /next/.test(probe('ps', ['-o', 'command=', '-p', `${pid}`])) &&
+        cwdOf(pid) === ROOT
+    );
+  if (own)
+    fail(
+      `pid ${own} already serves from this worktree; a second next dev would share .next`,
+      'stop your own npm run dev here, or verify from another worktree'
+    );
+}
+
 async function startNext(state) {
   state.port = pickAppPort();
   state.origin = `http://127.0.0.1:${state.port}`;
@@ -736,6 +741,7 @@ async function up() {
   let session = null;
   try {
     fs.rmSync(ERRORS_LOG, { force: true });
+    refuseOwnNext();
     await startBackend(state);
     await pushFunctions(state);
     await startNext(state);
@@ -900,6 +906,8 @@ async function down(_command, _args, flags) {
 function readyState() {
   const state = readState();
   if (!state) fail('nothing running for this worktree', 'run up');
+  if (state.phase === 'failed')
+    fail('an earlier up or down could not stop everything', 'run down');
   if (state.phase !== 'ready')
     fail('up is still starting', 'run up: it waits for the one in progress');
   return state;
@@ -978,17 +986,9 @@ async function doctor() {
   };
 }
 
-const ERROR_HOOK = (carried) => {
-  const until = Date.now() + 60_000;
-  if (window.__verifyPending) {
-    for (const url of carried)
-      window.__verifyPending.carried.push({ url, until });
-    return;
-  }
-  const pending = {
-    open: new Set(),
-    carried: carried.map((url) => ({ url, until })),
-  };
+const ERROR_HOOK = () => {
+  if (window.__verifyPending) return;
+  const pending = new Set();
   window.__verifyPending = pending;
   const watch = (url) => {
     const entry = {
@@ -996,8 +996,8 @@ const ERROR_HOOK = (carried) => {
         ? new URL(url, location.href).href
         : url,
     };
-    pending.open.add(entry);
-    return () => pending.open.delete(entry);
+    pending.add(entry);
+    return () => pending.delete(entry);
   };
   const originalFetch = window.fetch;
   window.fetch = function (input, init) {
@@ -1034,8 +1034,6 @@ const ERROR_HOOK = (carried) => {
   );
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
-      const i = pending.carried.findIndex(({ url }) => url === entry.name);
-      if (i >= 0) pending.carried.splice(i, 1);
       if (entry.responseStatus >= 400)
         buffer.push({
           type: 'http',
@@ -1054,19 +1052,34 @@ async function drainHook(page) {
   }
 }
 
-export async function armHook(page, carried = []) {
-  await page.evaluate(ERROR_HOOK, carried).catch(() => {});
+export async function armHook(page) {
+  await page.evaluate(ERROR_HOOK).catch(() => {});
   await drainHook(page);
+}
+
+export async function installHook(page) {
+  await page.addInitScript(ERROR_HOOK);
+  await armHook(page);
 }
 
 export async function pagePending(page) {
   try {
     return await page.evaluate(() => {
-      const pending = window.__verifyPending;
-      if (!pending) return [];
-      const now = Date.now();
-      pending.carried = pending.carried.filter(({ until }) => until > now);
-      return [...pending.open, ...pending.carried].map(({ url }) => url);
+      if (!window.__verifyPending) return null;
+      const open = [...window.__verifyPending].map(({ url }) => url);
+      const loading = [...document.images]
+        .filter((img) => {
+          if (img.complete || !(img.currentSrc || img.src)) return false;
+          const box = img.getBoundingClientRect();
+          return (
+            box.bottom > 0 &&
+            box.right > 0 &&
+            box.top < innerHeight &&
+            box.left < innerWidth
+          );
+        })
+        .map((img) => img.currentSrc || img.src);
+      return [...open, ...loading];
     });
   } catch {
     return null;
@@ -1084,6 +1097,7 @@ async function connect(state) {
   );
   const context = browser.contexts()[0];
   const page = context.pages()[0] ?? (await context.newPage());
+  await installHook(page);
   const width = state.width ?? 1280;
   await page.setViewportSize({ width, height: WIDTHS[width] });
   const errors = [];
@@ -1334,10 +1348,7 @@ async function drive(command, args, flags) {
       hint: error.hint ?? 'run snapshot, then doctor',
     });
   } finally {
-    await armHook(
-      page,
-      [...inflight].map((r) => r.url())
-    );
+    await armHook(page);
     appendErrors(command, errors);
     out.url = page.url();
     out.title = await page.title().catch(() => '');
