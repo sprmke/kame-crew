@@ -64,13 +64,15 @@ node $C query users:GetUser '{"email":"local-test@kame.test"}'   # read a row
   `browser: stopped`) signs it out. `open` then fails with `the test session is gone`; run `login local` again.
 - `open` fails when the app redirects somewhere else (`open /workspace landed on /assistants` on an account with no
   companions): open the page it landed on, or check the feature map for that route.
+- The Next.js dev badge is hidden while `click`, `fill` and `press` run, so it never takes a click from the app.
+  An app element that covers the target still fails the command.
 - Never Google OAuth or a real account; never coordinates.
 
 ## Evidence
 
 `node $C screenshot [--name <slug>] [--pr <n>] [--width 375|768|1280] [--full] [--allow-unsettled]` writes
 `~/Projects/personal-projects/kame-ops/state/evidence/kame-crew-<pr|local>/<HEAD>/<name>-<width>.png`, where
-`st-agent evidence upload` finds it. The width stays for later commands. The Next.js dev indicator is hidden in
+`st-agent evidence upload` finds it. The width stays for later commands. The Next.js dev badge is hidden in
 screenshots. A page that did not settle is refused unless `--allow-unsettled` (a loading state on purpose). Never
 commit media.
 
