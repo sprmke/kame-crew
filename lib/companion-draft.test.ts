@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { AiAssistant } from '@/app/(main)/types';
 import { applyCompanionDraft, editCompanionDraft } from './companion-draft';
 
-const saved = {
-  _id: 'harry',
+const saved: AiAssistant = {
+  _id: 'harry' as AiAssistant['_id'],
+  id: '1',
+  name: 'Harry',
+  title: 'Developer',
+  image: '/harry.avif',
+  instruction: 'Curated instructions',
   userInstruction: 'Saved instructions',
   sampleQuestions: ['Saved suggestion'],
   aiModelId: 'saved-model',
-} as AiAssistant;
+};
 
 describe('companion draft', () => {
   it('shows edits without changing the saved companion', () => {
@@ -40,7 +45,7 @@ describe('companion draft', () => {
   });
 
   it('never carries edits over to another companion', () => {
-    const other = { ...saved, _id: 'emma' } as AiAssistant;
+    const other = { ...saved, _id: 'emma' as AiAssistant['_id'] };
     const draft = editCompanionDraft(null, saved._id, {
       userInstruction: 'Typed',
     });

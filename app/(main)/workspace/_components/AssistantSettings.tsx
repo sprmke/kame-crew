@@ -153,9 +153,7 @@ function AssistantSettings({
     openInstructionsModal({ focusInstructions: true });
   };
 
-  const OnSave = async (values = assistant): Promise<boolean> => {
-    if (!values) return false;
-
+  const OnSave = async (values: AiAssistant): Promise<boolean> => {
     if (isInstructionEmpty(values.userInstruction)) {
       toast.error('Add instructions before saving.');
       return false;
@@ -301,7 +299,7 @@ function AssistantSettings({
                   </Button>
                 </AssistantConfirmationAlert>
                 <Button
-                  onClick={() => OnSave()}
+                  onClick={() => OnSave(assistant)}
                   loading={loading}
                   size="icon"
                   className="h-11 w-11 rounded-xl shadow-soft"
@@ -396,7 +394,7 @@ function AssistantSettings({
                   </Button>
                 </AssistantConfirmationAlert>
                 <Button
-                  onClick={() => OnSave()}
+                  onClick={() => OnSave(assistant)}
                   loading={loading}
                   loadingText="Saving"
                   className="rounded-xl shadow-soft"
