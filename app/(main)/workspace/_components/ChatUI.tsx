@@ -112,8 +112,13 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     clearPendingChatMessage,
   } = useContext(ThreadContext);
   const { isPro, isMaxedOut } = useTokenUsage();
-  const { isListening, isSupported, stopListening, toggleListening } =
-    useSpeechToText();
+  const {
+    isListening,
+    isSupported,
+    stopListening,
+    cancelListening,
+    toggleListening,
+  } = useSpeechToText();
 
   const deductUserTokens = useMutation(api.users.DeductUserTokens);
   const createThread = useMutation(api.chatThreads.createThread);
@@ -299,11 +304,12 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       },
     ];
 
-    stopListening();
+    cancelListening();
     setIsLoading(true);
     setMessages((prev) => [...prev, userMsg]);
 
-    if (!suggestionMessage) {
+    const clearsDraft = !suggestionMessage;
+    if (clearsDraft) {
       setMessage('');
       setPendingImages([]);
       if (textareaRef.current) textareaRef.current.style.height = 'auto';
@@ -312,8 +318,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     let assistantStarted = false;
 
     const restoreUnsentDraft = () => {
-      // A suggestion never cleared the box, so there is nothing to put back.
-      if (suggestionMessage) return;
+      if (!clearsDraft) return;
       setMessage((current) => restoreUnsentText(current, finalMessage));
       setPendingImages((current) => [...images, ...current]);
       requestAnimationFrame(autoResizeTextarea);

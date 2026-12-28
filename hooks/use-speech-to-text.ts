@@ -76,6 +76,12 @@ export function useSpeechToText(lang?: string) {
     setIsListening(false);
   }, []);
 
+  const cancelListening = useCallback(() => {
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    setIsListening(false);
+  }, []);
+
   const startListening = useCallback(
     (onTranscriptUpdate: (text: string) => void, currentMessage: string) => {
       const Ctor = getSpeechRecognitionCtor();
@@ -164,6 +170,7 @@ export function useSpeechToText(lang?: string) {
     isSupported,
     startListening,
     stopListening,
+    cancelListening,
     toggleListening,
   };
 }

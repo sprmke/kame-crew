@@ -14,10 +14,9 @@ describe('restoreUnsentText', () => {
     );
   });
 
-  it('does not repeat text a late dictation result already put back', () => {
-    expect(restoreUnsentText('hello there', 'hello there')).toBe('hello there');
-    expect(restoreUnsentText('hello there again', 'hello there')).toBe(
-      'hello there again'
+  it('keeps both when the newer text starts with the unsent text', () => {
+    expect(restoreUnsentText('history of Manila', 'hi')).toBe(
+      'hi\nhistory of Manila'
     );
   });
 
