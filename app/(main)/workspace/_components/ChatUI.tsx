@@ -270,6 +270,10 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     const finalMessage = suggestionMessage || message;
     const images = suggestionMessage ? [] : [...pendingImages];
     if (!finalMessage.trim() && images.length === 0) return;
+    if (images.length > MAX_IMAGES) {
+      toast.error(`You can attach up to ${MAX_IMAGES} images`);
+      return;
+    }
 
     const modelId = resolveAiModelId(assistant.aiModelId);
 
