@@ -46,6 +46,12 @@ import { setAppHomeHrefCache } from '@/hooks/use-app-home';
 import type { AiAssistant } from '@/app/(main)/types';
 import AssistantConfirmationAlert from './AssistantConfirmationAlert';
 import {
+  applyCompanionDraft,
+  editCompanionDraft,
+  type CompanionChanges,
+  type CompanionDraft,
+} from '@/lib/companion-draft';
+import {
   instructionPreviewText,
   isInstructionEmpty,
 } from '@/lib/instruction-content';
@@ -86,9 +92,10 @@ function AssistantSettings({
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [instructionsModalOpen, setInstructionsModalOpen] = useState(false);
   const [focusInstructionsEditor, setFocusInstructionsEditor] = useState(false);
-  const [suggestionsSnapshot, setSuggestionsSnapshot] = useState<string[]>([]);
+  const [draft, setDraft] = useState<CompanionDraft | null>(null);
   const instructionsSectionRef = useRef<HTMLElement>(null);
 
+  const dialogAssistant = assistant && applyCompanionDraft(assistant, draft);
   const resolvedModelId = resolveAiModelId(assistant?.aiModelId);
   const selectedModel =
     aiModelOptions.find((model) => model.id === resolvedModelId) ??
@@ -109,6 +116,11 @@ function AssistantSettings({
     setAssistant({ ...assistant, [field]: value } as AiAssistant);
   };
 
+  const onDialogChange = (changes: CompanionChanges) => {
+    if (!assistant) return;
+    setDraft((current) => editCompanionDraft(current, assistant._id, changes));
+  };
+
   const handleModelClick = () => {
     if (isPro) {
       setModelPickerOpen(true);
@@ -119,17 +131,10 @@ function AssistantSettings({
   };
 
   const openInstructionsModal = (options?: { focusInstructions?: boolean }) => {
-    if (assistant) {
-      setSuggestionsSnapshot([...(assistant.sampleQuestions ?? [])]);
-    }
+    setDraft(null);
     setFocusInstructionsEditor(options?.focusInstructions ?? false);
     setInstructionsModalOpen(true);
   };
-
-  useEffect(() => {
-    if (!instructionsModalOpen || !assistant) return;
-    setSuggestionsSnapshot([...(assistant.sampleQuestions ?? [])]);
-  }, [instructionsModalOpen, assistant?._id]);
 
   useEffect(() => {
     if (!instructionsModalOpen || !focusInstructionsEditor) return;
@@ -148,42 +153,40 @@ function AssistantSettings({
     openInstructionsModal({ focusInstructions: true });
   };
 
-  const OnSave = async (): Promise<boolean> => {
-    if (!assistant) return false;
+  const OnSave = async (values = assistant): Promise<boolean> => {
+    if (!values) return false;
 
-    if (isInstructionEmpty(assistant.userInstruction)) {
+    if (isInstructionEmpty(values.userInstruction)) {
       toast.error('Add instructions before saving.');
       return false;
     }
 
-    const questionsValidation = validateSampleQuestions(
-      assistant.sampleQuestions
-    );
+    const questionsValidation = validateSampleQuestions(values.sampleQuestions);
     if (!questionsValidation.valid) {
       toast.error(questionsValidation.error ?? 'Check your suggestions.');
       return false;
     }
 
-    const trimmedInstruction = assistant.userInstruction?.trim() ?? '';
+    const trimmedInstruction = values.userInstruction?.trim() ?? '';
     const sampleQuestions = questionsValidation.normalized;
 
     setLoading(true);
 
     try {
       await updateAssistant({
-        id: assistant._id,
-        aiModelId: assistant.aiModelId,
+        id: values._id,
+        aiModelId: values.aiModelId,
         userInstruction: trimmedInstruction,
         sampleQuestions,
       });
 
       setAssistant({
-        ...assistant,
+        ...values,
         userInstruction: trimmedInstruction,
         sampleQuestions,
       });
 
-      toast.success(`Saved ${assistant.name}'s settings`);
+      toast.success(`Saved ${values.name}'s settings`);
       return true;
     } catch (error) {
       console.error('Failed to save companion settings:', error);
@@ -298,7 +301,7 @@ function AssistantSettings({
                   </Button>
                 </AssistantConfirmationAlert>
                 <Button
-                  onClick={OnSave}
+                  onClick={() => OnSave()}
                   loading={loading}
                   size="icon"
                   className="h-11 w-11 rounded-xl shadow-soft"
@@ -393,7 +396,7 @@ function AssistantSettings({
                   </Button>
                 </AssistantConfirmationAlert>
                 <Button
-                  onClick={OnSave}
+                  onClick={() => OnSave()}
                   loading={loading}
                   loadingText="Saving"
                   className="rounded-xl shadow-soft"
@@ -454,7 +457,7 @@ function AssistantSettings({
             }
           }}
         >
-          {assistant ? (
+          {assistant && dialogAssistant ? (
             <>
               <div className="shrink-0 border-b border-border/40 px-6 pb-4 pt-6">
                 <DialogHeader className="space-y-1 pr-8 text-left">
@@ -490,9 +493,9 @@ function AssistantSettings({
                       </p>
                     </div>
                     <ModelSelector
-                      value={resolvedModelId}
+                      value={resolveAiModelId(dialogAssistant.aiModelId)}
                       onValueChange={(value) =>
-                        onHandleInputChange('aiModelId', value)
+                        onDialogChange({ aiModelId: value })
                       }
                       onUpgradeClick={() => setPricingOpen(true)}
                     />
@@ -514,9 +517,9 @@ function AssistantSettings({
                       autoFocus={focusInstructionsEditor}
                       placeholder="Add instructions for this companion"
                       minHeight="320px"
-                      value={assistant.userInstruction ?? ''}
+                      value={dialogAssistant.userInstruction ?? ''}
                       onChange={(html) =>
-                        onHandleInputChange('userInstruction', html)
+                        onDialogChange({ userInstruction: html })
                       }
                     />
                   </section>
@@ -531,10 +534,10 @@ function AssistantSettings({
                       </p>
                     </div>
                     <SampleQuestionsEditor
-                      value={assistant.sampleQuestions ?? []}
-                      resetValue={suggestionsSnapshot}
+                      value={dialogAssistant.sampleQuestions ?? []}
+                      resetValue={assistant.sampleQuestions ?? []}
                       onChange={(questions) =>
-                        onHandleInputChange('sampleQuestions', questions)
+                        onDialogChange({ sampleQuestions: questions })
                       }
                     />
                   </section>
@@ -565,7 +568,7 @@ function AssistantSettings({
                     loadingText="Saving"
                     className="rounded-xl shadow-soft"
                     onClick={async () => {
-                      const saved = await OnSave();
+                      const saved = await OnSave(dialogAssistant);
                       if (saved) setInstructionsModalOpen(false);
                     }}
                   >
