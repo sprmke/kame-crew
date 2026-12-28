@@ -5,7 +5,7 @@ export function WorkspaceLoadingView({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'relative top-[60px] h-[calc(100vh-60px)] w-full overflow-hidden bg-background',
+        'relative top-[74px] h-[calc(100vh-74px)] w-full overflow-hidden bg-background',
         className
       )}
     >
