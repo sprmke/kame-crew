@@ -33,6 +33,7 @@ import { ConversationSkeleton } from '@/components/common/skeleton-loaders';
 import { resolveAiModelId } from '@/services/AiModelOptions';
 import { instructionToPlainText } from '@/lib/instruction-content';
 import { resolveTokenDeduction } from '@/lib/token-usage';
+import { restoreUnsentText } from '@/lib/chat-draft';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { useTokenUsage } from '@/hooks/use-token-usage';
 
@@ -310,6 +311,14 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
     let assistantStarted = false;
 
+    const restoreUnsentDraft = () => {
+      // A suggestion never cleared the box, so there is nothing to put back.
+      if (suggestionMessage) return;
+      setMessage((current) => restoreUnsentText(current, finalMessage));
+      setPendingImages((current) => [...images, ...current]);
+      requestAnimationFrame(autoResizeTextarea);
+    };
+
     try {
       const response = await fetch('/api/eden-ai-model', {
         method: 'POST',
@@ -397,6 +406,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       if (!accumulated.trim()) {
         // Drop the empty assistant bubble and the user message.
         setMessages((prev) => prev.slice(0, assistantStarted ? -2 : -1));
+        restoreUnsentDraft();
         toast.error('The AI sent an empty reply. Try again.');
         return;
       }
@@ -460,6 +470,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
       toast.error(errorMessage ?? 'Could not send your message. Try again.');
       setIsLoading(false);
+      restoreUnsentDraft();
     }
   };
 
