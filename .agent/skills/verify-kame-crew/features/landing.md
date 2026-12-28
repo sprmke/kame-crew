@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- Hero with **Continue to Workspace** (signed in) and **Watch Demo** (`#video`); companion picker ("Select Harry" and others) with a sample reply; header menu on phone (**Toggle menu**)
+- Hero with **Continue to Workspace** (signed in) and **Watch Demo** (`#video`); companion picker ("Select Harry" and others) with a sample reply; header menu below 1024 wide (**Toggle menu**; from 768 the theme toggle stays in the header)
 
 ## How to get to it (user POV)
 
