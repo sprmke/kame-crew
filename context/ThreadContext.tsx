@@ -1,36 +1,31 @@
-import { createContext, Dispatch, RefObject, SetStateAction } from 'react';
+import { createContext, Dispatch, SetStateAction } from 'react';
 import { Id } from '@/convex/_generated/dataModel';
-import { ChatDrafts } from '@/lib/chat-draft';
+import { type ChatSession, type ChatSessions } from '@/lib/chat-sessions';
 
 type ThreadContextType = {
+  /** The chat on screen, or null until one is picked for the companion. */
+  chat: ChatSession | null;
+  /** Changes the open chats: drafts, unsaved messages and running requests. In memory only. */
+  setSessions: Dispatch<SetStateAction<ChatSessions>>;
   currentThreadId: Id<'chatThreads'> | null;
+  /** Opens a saved chat, or a new one for null. */
   setCurrentThreadId: (id: Id<'chatThreads'> | null) => void;
-  /** The companion whose latest chat was already opened. */
-  autoLoadedForAssistant: string | null;
-  setAutoLoadedForAssistant: (id: string | null) => void;
-  /** Unsent text and images per chat. In memory only. */
-  drafts: ChatDrafts;
-  setDrafts: Dispatch<SetStateAction<ChatDrafts>>;
-  /** The chat on screen now, for requests that finish after a switch. */
-  chatKeyRef: RefObject<string>;
   isThreadSheetOpen: boolean;
   setIsThreadSheetOpen: (open: boolean) => void;
   pendingChatMessage: string | null;
   startNewChatWithMessage: (message: string) => void;
-  clearPendingChatMessage: () => void;
+  /** Returns the pending message once, so only one of the two layouts sends it. */
+  takePendingChatMessage: () => string | null;
 };
 
 export const ThreadContext = createContext<ThreadContextType>({
+  chat: null,
+  setSessions: () => {},
   currentThreadId: null,
   setCurrentThreadId: () => {},
-  autoLoadedForAssistant: null,
-  setAutoLoadedForAssistant: () => {},
-  drafts: {},
-  setDrafts: () => {},
-  chatKeyRef: { current: '' },
   isThreadSheetOpen: false,
   setIsThreadSheetOpen: () => {},
   pendingChatMessage: null,
   startNewChatWithMessage: () => {},
-  clearPendingChatMessage: () => {},
+  takePendingChatMessage: () => null,
 });

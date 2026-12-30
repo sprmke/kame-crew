@@ -16,7 +16,7 @@ import { ThreadContext } from '@/context/ThreadContext';
 
 import type { AiAssistant } from '@/app/(main)/types';
 import { Id } from '@/convex/_generated/dataModel';
-import { chatKeyOf, type ChatDrafts } from '@/lib/chat-draft';
+import { NO_CHATS, openNewChat, openThread } from '@/lib/chat-sessions';
 
 const PUBLIC_PATHS = ['/'];
 
@@ -31,32 +31,49 @@ function Provider({
   const [assistant, setAssistant] = useState<AiAssistant | null>(null);
   const [isWorkspaceLoading, setWorkspaceLoading] = useState(false);
   const [assistantsRefreshKey, setAssistantsRefreshKey] = useState(0);
-  const [currentThreadId, setCurrentThreadId] =
-    useState<Id<'chatThreads'> | null>(null);
-  const [autoLoadedForAssistant, setAutoLoadedForAssistant] = useState<
-    string | null
-  >(null);
-  const [drafts, setDrafts] = useState<ChatDrafts>({});
-  const chatKeyRef = useRef('');
-  chatKeyRef.current = chatKeyOf(assistant?._id, currentThreadId);
+  const [sessions, setSessions] = useState(NO_CHATS);
+  const currentChat = sessions.currentId
+    ? sessions.chats[sessions.currentId]
+    : null;
+  const chat = currentChat?.assistantId === assistant?._id ? currentChat : null;
+  const currentThreadId = (chat?.threadId ?? null) as Id<'chatThreads'> | null;
 
-  // Drafts belong to one account.
-  useEffect(() => setDrafts({}), [user?._id]);
+  // Chats belong to one account. IDs go on counting, so a request that is still running cannot
+  // land in a chat of the next account.
+  useEffect(
+    () => setSessions(({ nextId }) => ({ ...NO_CHATS, nextId })),
+    [user?._id]
+  );
 
   const [isThreadSheetOpen, setIsThreadSheetOpen] = useState(false);
   const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(
     null
   );
 
+  const pendingChatMessageRef = useRef<string | null>(null);
+
+  const setCurrentThreadId = (threadId: Id<'chatThreads'> | null) => {
+    if (!assistant) return;
+    setSessions((all) =>
+      threadId
+        ? openThread(all, assistant._id, threadId)
+        : openNewChat(all, assistant._id)
+    );
+  };
+
   const startNewChatWithMessage = (message: string) => {
     const trimmed = message.trim();
     if (!trimmed) return;
     setCurrentThreadId(null);
+    pendingChatMessageRef.current = trimmed;
     setPendingChatMessage(trimmed);
   };
 
-  const clearPendingChatMessage = () => {
+  const takePendingChatMessage = () => {
+    const message = pendingChatMessageRef.current;
+    pendingChatMessageRef.current = null;
     setPendingChatMessage(null);
+    return message;
   };
 
   const requestAssistantsRefresh = () => {
@@ -94,18 +111,15 @@ function Provider({
     >
       <ThreadContext.Provider
         value={{
+          chat,
+          setSessions,
           currentThreadId,
           setCurrentThreadId,
-          autoLoadedForAssistant,
-          setAutoLoadedForAssistant,
-          drafts,
-          setDrafts,
-          chatKeyRef,
           isThreadSheetOpen,
           setIsThreadSheetOpen,
           pendingChatMessage,
           startNewChatWithMessage,
-          clearPendingChatMessage,
+          takePendingChatMessage,
         }}
       >
         {showAppHeader && <Header />}

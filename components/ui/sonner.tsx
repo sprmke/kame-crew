@@ -19,7 +19,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            'group toast !flex !w-full !items-center !gap-3 !rounded-2xl !border !border-border/50 !bg-card/95 !py-3.5 !pl-4 !pr-11 !font-sans !text-card-foreground !shadow-elevated-lg !backdrop-blur-xl',
+            'group toast !flex !items-center !gap-3 !rounded-2xl !border !border-border/50 !bg-card/95 !py-3.5 !pl-4 !pr-11 !font-sans !text-card-foreground !shadow-elevated-lg !backdrop-blur-xl',
           title: '!text-sm !font-semibold !leading-snug !text-foreground',
           description: '!text-sm !leading-snug !text-muted-foreground',
           actionButton:

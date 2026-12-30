@@ -1,6 +1,13 @@
 'use client';
 
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import Image from 'next/image';
 import {
@@ -34,13 +41,15 @@ import { resolveAiModelId } from '@/services/AiModelOptions';
 import { instructionToPlainText } from '@/lib/instruction-content';
 import { resolveTokenDeduction } from '@/lib/token-usage';
 import {
-  chatKeyOf,
-  EMPTY_DRAFT,
-  hasDraft,
-  moveDraft,
-  restoreDraft,
-  type ChatDraft,
-} from '@/lib/chat-draft';
+  failSend,
+  openLatestChat,
+  showReply,
+  startSend,
+  updateChat,
+  visibleMessages,
+  type ChatMessage as Message,
+  type ChatSession,
+} from '@/lib/chat-sessions';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { useTokenUsage } from '@/hooks/use-token-usage';
 
@@ -81,13 +90,6 @@ function compressImage(file: File): Promise<string> {
   });
 }
 
-type Message = {
-  role: 'user' | 'assistant';
-  content: string;
-  images?: string[];
-  createdAt: number;
-};
-
 function generateThreadTitle(firstMessage: string): string {
   const trimmed = firstMessage.trim();
   return trimmed.length > 50 ? trimmed.slice(0, 50).trimEnd() + '…' : trimmed;
@@ -112,16 +114,13 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   const { assistant } = useContext(AssistantContext);
   const { user, setUser } = useContext(AuthContext);
   const {
+    chat,
+    setSessions,
     currentThreadId,
     setCurrentThreadId,
-    autoLoadedForAssistant,
-    setAutoLoadedForAssistant,
-    drafts,
-    setDrafts,
-    chatKeyRef,
     setIsThreadSheetOpen,
     pendingChatMessage,
-    clearPendingChatMessage,
+    takePendingChatMessage,
   } = useContext(ThreadContext);
   const { isPro, isMaxedOut } = useTokenUsage();
   const {
@@ -140,30 +139,43 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const chatKey = chatKeyOf(assistant?._id, currentThreadId);
-  const { text: message, images: pendingImages } =
-    drafts[chatKey] ?? EMPTY_DRAFT;
+  const message = chat?.text ?? '';
+  const pendingImages = chat?.images ?? [];
 
-  const updateDraft = (change: (draft: ChatDraft) => Partial<ChatDraft>) =>
-    setDrafts((all) => {
-      const draft = all[chatKey] ?? EMPTY_DRAFT;
-      return { ...all, [chatKey]: { ...draft, ...change(draft) } };
-    });
+  // Bound to the chat on screen now: an upload or dictation that ends later still lands in it.
+  const chatId = chat?.id ?? '';
+  const updateDraft = (change: (chat: ChatSession) => Partial<ChatSession>) =>
+    setSessions((all) => updateChat(all, chatId, change));
   const setMessage = (text: string) => updateDraft(() => ({ text }));
 
-  // Fit the box to its text, also after a restore or a switch to another chat.
-  useEffect(() => {
+  const fitTextarea = () => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    // 0 while this layout is hidden (the desktop and phone chats are both mounted).
-    if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
-  }, [message]);
+    // An empty box stays one line, also when the placeholder wraps. The height is 0 while this
+    // layout is hidden (the desktop and phone chats are both mounted).
+    if (el.value && el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
+  };
 
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
+  useEffect(fitTextarea, [message]);
+
+  // The width changes with the window, and when this layout is shown again.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      requestAnimationFrame(fitTextarea);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Voice input belongs to the chat it was started in.
+  useEffect(() => stopListening, [chatId, stopListening]);
+
   const [openUserProfile, setOpenUserProfile] = useState(false);
 
   const addImages = useCallback(
@@ -185,7 +197,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
         toast.error('Could not process that image. Try another one.');
       }
     },
-    [pendingImages.length, chatKey]
+    [pendingImages.length, chatId]
   );
 
   const removeImage = (index: number) => {
@@ -194,17 +206,9 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     }));
   };
 
-  // Until its latest chat is picked, a companion has no chat to type in.
-  const isPicking = autoLoadedForAssistant !== assistant?._id;
-  const isChatBusy =
-    isLoading || isSyncing || streamingIndex !== null || isPicking;
+  // Until a chat is picked for the companion, there is none to type in.
+  const isChatBusy = !chat || chat.phase !== 'idle';
   const isChatDisabled = isChatBusy || isMaxedOut;
-
-  // Tracks which thread's messages are currently in `messages` state, so we
-  // can tell "switching into an unloaded thread" apart from a locally-created
-  // one (where we already have the messages and shouldn't flash a skeleton).
-  const [loadedThreadId, setLoadedThreadId] =
-    useState<typeof currentThreadId>(null);
 
   // Load thread data from Convex when currentThreadId changes
   const threadData = useQuery(
@@ -212,22 +216,18 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     currentThreadId ? { threadId: currentThreadId } : 'skip'
   );
 
-  // Sync messages from Convex when a thread is loaded/switched
-  useEffect(() => {
-    if (currentThreadId === null) {
-      setMessages([]);
-      setLoadedThreadId(null);
-      return;
-    }
-    if (threadData && threadData._id === currentThreadId) {
-      setMessages(threadData.messages as Message[]);
-      setLoadedThreadId(currentThreadId);
-    }
-  }, [currentThreadId, threadData?._id]);
+  const saved = threadData?.messages;
+  const local = chat?.messages;
+  const messages = useMemo(
+    () => visibleMessages(saved ?? [], local ?? []),
+    [saved, local]
+  );
 
-  // True only while fetching a previously-saved thread we haven't shown yet.
+  // A chat that was started here already has its messages.
   const isLoadingThread =
-    currentThreadId !== null && currentThreadId !== loadedThreadId;
+    currentThreadId !== null &&
+    threadData === undefined &&
+    chatId === currentThreadId;
 
   // When assistant changes, auto-load the most recent thread (or start fresh)
   const assistantThreads = useQuery(
@@ -238,25 +238,11 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   );
 
   useEffect(() => {
-    if (!assistant?._id) return;
-    // Wait for threads query to resolve before auto-selecting
-    if (assistantThreads === undefined) return;
-    // Already handled this assistant
-    if (autoLoadedForAssistant === assistant._id) return;
-
-    setAutoLoadedForAssistant(assistant._id);
-
-    // An unsent message in a new chat is what the user left open.
-    if (
-      assistantThreads.length > 0 &&
-      !hasDraft(drafts, chatKeyOf(assistant._id))
-    ) {
-      setCurrentThreadId(assistantThreads[0]._id);
-    } else {
-      setCurrentThreadId(null);
-      setMessages([]);
-    }
-  }, [assistant?._id, assistantThreads, autoLoadedForAssistant]);
+    if (chat || !assistant?._id || assistantThreads === undefined) return;
+    setSessions((all) =>
+      openLatestChat(all, assistant._id, assistantThreads[0]?._id)
+    );
+  }, [chat, assistant?._id, assistantThreads, setSessions]);
 
   const onSuggestionClick = (suggestion: string) => {
     if (!suggestion.trim()) return;
@@ -268,25 +254,15 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   };
 
   useEffect(() => {
-    if (!pendingChatMessage?.trim()) return;
-    if (!assistant || !user?._id) return;
+    if (!pendingChatMessage || !chat || !user?._id) return;
 
-    const message = pendingChatMessage.trim();
-    clearPendingChatMessage();
-    setCurrentThreadId(null);
-    setMessages([]);
-
-    if (isMaxedOut) {
-      setOpenUserProfile(true);
-      return;
-    }
-
-    onSendMessage(message);
+    const pending = takePendingChatMessage();
+    if (pending) onSendMessage(pending);
     // Run once per pending message.
-  }, [pendingChatMessage, assistant?._id, user?._id]);
+  }, [pendingChatMessage, chatId, user?._id]);
 
   const onSendMessage = async (suggestionMessage?: string) => {
-    if (!assistant || !user?._id) return;
+    if (!assistant || !user?._id || !chat || isChatBusy) return;
 
     if (isMaxedOut) {
       setOpenUserProfile(true);
@@ -335,29 +311,22 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     ];
 
     cancelListening();
-    setIsLoading(true);
-    setMessages((prev) => [...prev, userMsg]);
 
+    // A chat has one request at a time, so this is unique.
+    const requestId = `${chatId}-${userMsg.createdAt}`;
     const clearsDraft = !suggestionMessage;
-    if (clearsDraft) {
-      updateDraft(() => EMPTY_DRAFT);
-    }
+    setSessions((all) => startSend(all, chatId, requestId, userMsg));
+    if (clearsDraft) updateDraft(() => ({ text: '', images: [] }));
 
-    let assistantStarted = false;
-
-    const restoreUnsentDraft = () => {
-      if (!clearsDraft) return;
-      setDrafts((all) =>
-        restoreDraft(all, chatKey, { text: finalMessage, images })
+    const undoSend = () =>
+      setSessions((all) =>
+        failSend(
+          all,
+          chatId,
+          requestId,
+          clearsDraft ? { text: finalMessage, images } : null
+        )
       );
-    };
-
-    // After a switch the sent message is no longer in the list.
-    const removeSentMessage = () =>
-      setMessages((prev) => {
-        const sentAt = prev.indexOf(userMsg);
-        return sentAt === -1 ? prev : prev.slice(0, sentAt);
-      });
 
     try {
       const response = await fetch('/api/eden-ai-model', {
@@ -381,34 +350,16 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       let buffer = '';
       let accumulated = '';
       let usage: StreamUsage = null;
+      const repliedAt = Date.now();
 
-      const pushAssistantChunk = () => {
-        if (chatKeyRef.current !== chatKey) return;
-        if (!assistantStarted) {
-          assistantStarted = true;
-          setIsLoading(false);
-          setMessages((prev) => {
-            setStreamingIndex(prev.length);
-            return [
-              ...prev,
-              {
-                role: 'assistant',
-                content: accumulated,
-                createdAt: Date.now(),
-              },
-            ];
-          });
-        } else {
-          setMessages((prev) => {
-            if (prev.length === 0) return prev;
-            const next = [...prev];
-            next[next.length - 1] = {
-              ...next[next.length - 1],
-              content: accumulated,
-            };
-            return next;
-          });
-        }
+      const showAccumulated = (phase: 'streaming' | 'saving') => {
+        const reply: Message = {
+          role: 'assistant',
+          content: accumulated,
+          createdAt: repliedAt,
+        };
+        setSessions((all) => showReply(all, chatId, requestId, reply, phase));
+        return reply;
       };
 
       // eslint-disable-next-line no-constant-condition
@@ -432,7 +383,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             const delta = json.choices?.[0]?.delta?.content;
             if (typeof delta === 'string' && delta) {
               accumulated += delta;
-              pushAssistantChunk();
+              showAccumulated('streaming');
             }
             if (json.usage) usage = json.usage;
           } catch {
@@ -441,22 +392,13 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
         }
       }
 
-      setStreamingIndex(null);
-      setIsLoading(false);
-
       if (!accumulated.trim()) {
-        // Drop the empty assistant bubble and the user message.
-        removeSentMessage();
-        restoreUnsentDraft();
+        undoSend();
         toast.error('The AI sent an empty reply. Try again.');
         return;
       }
 
-      const assistantMsg: Message = {
-        role: 'assistant',
-        content: accumulated,
-        createdAt: Date.now(),
-      };
+      const assistantMsg = showAccumulated('saving');
 
       // Deduct credits and persist history without blocking the UI.
       void (async () => {
@@ -467,7 +409,6 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
           toast.error('Message sent, but your token count did not update.');
         }
 
-        setIsSyncing(true);
         const newPair = [
           toStoredMessage(userMsg),
           toStoredMessage(assistantMsg),
@@ -481,16 +422,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
               title,
               messages: newPair,
             });
-            // We already hold this thread's messages locally, so mark it as
-            // loaded before switching to it — otherwise `isLoadingThread`
-            // briefly flips true and flashes the conversation skeleton.
-            setDrafts((all) =>
-              moveDraft(all, chatKey, chatKeyOf(assistant._id, threadId))
-            );
-            if (chatKeyRef.current === chatKey) {
-              setLoadedThreadId(threadId);
-              setCurrentThreadId(threadId);
-            }
+            setSessions((all) => updateChat(all, chatId, () => ({ threadId })));
           } else {
             await appendMessages({
               threadId: currentThreadId,
@@ -503,26 +435,22 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             persistError
           );
         } finally {
-          setIsSyncing(false);
+          setSessions((all) =>
+            updateChat(all, chatId, () => ({ phase: 'idle' }))
+          );
         }
       })();
     } catch (error) {
       console.error('Chat request failed:', error);
-      // Remove the optimistic user message (and any partial assistant message).
-      removeSentMessage();
-      setStreamingIndex(null);
-
       const errorMessage = error instanceof Error ? error.message : undefined;
 
       toast.error(errorMessage ?? 'Could not send your message. Try again.');
-      setIsLoading(false);
-      restoreUnsentDraft();
+      undoSend();
     }
   };
 
   const handleNewChat = () => {
     setCurrentThreadId(null);
-    setMessages([]);
   };
 
   const scrollToBottom = useCallback(() => {
@@ -618,7 +546,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             onClick={() => setIsThreadSheetOpen(true)}
             title="Chat history"
             aria-label="Open chat history"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/40 bg-muted/30 text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/40 bg-muted/30 text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <History className="h-4 w-4" />
           </button>
@@ -627,7 +555,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             onClick={handleNewChat}
             title="New chat"
             aria-label="Start new chat"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/40 bg-muted/30 text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/40 bg-muted/30 text-muted-foreground transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <MessageSquarePlus className="h-4 w-4" />
           </button>
@@ -663,10 +591,12 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
               assistantImage={
                 role === 'assistant' ? assistant?.image : undefined
               }
-              isStreaming={index === streamingIndex}
+              isStreaming={
+                chat?.phase === 'streaming' && index === messages.length - 1
+              }
             />
           ))}
-          {isLoading && (
+          {chat?.phase === 'waiting' && (
             <ChatMessage
               role="assistant"
               content="Thinking..."
@@ -704,7 +634,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
           </div>
         )}
 
-        <div className="flex items-end gap-2 p-5 pt-3">
+        <div className="flex items-end gap-2 px-4 pb-5 pt-3 sm:px-5">
           <input
             ref={fileInputRef}
             type="file"
@@ -721,7 +651,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
               type="button"
               size="icon"
               variant="ghost"
-              className="h-10 w-10 shrink-0 rounded-xl text-muted-foreground hover:text-foreground"
+              className="h-11 w-11 shrink-0 rounded-xl text-muted-foreground hover:text-foreground"
               disabled={isChatBusy || pendingImages.length >= MAX_IMAGES}
               onClick={() => {
                 if (isMaxedOut) {
@@ -740,7 +670,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
                 size="icon"
                 variant="ghost"
                 className={cn(
-                  'h-10 w-10 shrink-0 rounded-xl text-muted-foreground hover:text-foreground',
+                  'h-11 w-11 shrink-0 rounded-xl text-muted-foreground hover:text-foreground',
                   isListening &&
                     'text-destructive hover:text-destructive animate-pulse'
                 )}
@@ -817,6 +747,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
           />
           <Button
             size="icon"
+            aria-label="Send message"
             className="h-11 w-11 shrink-0 rounded-2xl shadow-soft"
             disabled={
               isChatBusy ||
