@@ -11,6 +11,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -323,9 +324,12 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
     const restoreUnsentDraft = () => {
       if (!clearsDraft) return;
-      setMessage((current) => restoreUnsentText(current, finalMessage));
-      setPendingImages((current) => [...images, ...current]);
-      requestAnimationFrame(autoResizeTextarea);
+      // The box is measured right after, so the text must already be in it.
+      flushSync(() => {
+        setMessage((current) => restoreUnsentText(current, finalMessage));
+        setPendingImages((current) => [...images, ...current]);
+      });
+      autoResizeTextarea();
     };
 
     try {
@@ -646,7 +650,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
         {pendingImages.length > 0 && (
           <div className="flex gap-2 overflow-x-auto px-5 pt-4 pb-0 scrollbar-hide">
             {pendingImages.map((src, i) => (
-              <div key={i} className="group relative shrink-0">
+              <div key={i} className="relative shrink-0">
                 <img
                   src={src}
                   alt={`Upload ${i + 1}`}
@@ -655,9 +659,12 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
                 <button
                   type="button"
                   onClick={() => removeImage(i)}
-                  className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+                  aria-label={`Remove picture ${i + 1}`}
+                  className="absolute -top-1.5 -right-1.5 flex items-start justify-end [@media(any-pointer:coarse)]:h-11 [@media(any-pointer:coarse)]:w-11"
                 >
-                  <X className="h-3 w-3" />
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm">
+                    <X className="h-3 w-3" />
+                  </span>
                 </button>
               </div>
             ))}
