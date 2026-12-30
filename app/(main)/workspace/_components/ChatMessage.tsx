@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import Image from 'next/image';
 
 import { MarkdownRenderer } from '@/components/common/markdown-renderer';
@@ -90,4 +91,5 @@ function ChatMessage({
   );
 }
 
-export default ChatMessage;
+// Typing re-renders the chat; its messages do not change.
+export default memo(ChatMessage);

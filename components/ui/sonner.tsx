@@ -27,7 +27,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           cancelButton:
             '!h-9 !rounded-xl !bg-muted !px-3 !text-xs !font-semibold !text-muted-foreground',
           closeButton:
-            '!absolute !right-2.5 !top-2.5 !left-auto !flex !h-7 !w-7 !items-center !justify-center !rounded-lg !border !border-border/50 !bg-muted/60 !text-muted-foreground !transition-colors hover:!bg-muted hover:!text-foreground',
+            'after:absolute after:-inset-2.5 after:content-[""] !absolute !right-2.5 !top-2.5 !left-auto !flex !h-7 !w-7 !items-center !justify-center !rounded-lg !border !border-border/50 !bg-muted/60 !text-muted-foreground !transition-colors hover:!bg-muted hover:!text-foreground',
           success:
             '!border-success/30 [&_[data-icon]]:!text-success [&_[data-icon]]:bg-success/10',
           error:

@@ -167,11 +167,13 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     const observer = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
+      // Hidden: the other layout takes over, and it cannot stop voice input that runs here.
+      if (!width) cancelListening();
       requestAnimationFrame(fitTextarea);
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [cancelListening]);
 
   // Voice input belongs to the chat it was started in.
   useEffect(() => stopListening, [chatId, stopListening]);
@@ -223,11 +225,10 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     [saved, local]
   );
 
-  // A chat that was started here already has its messages.
   const isLoadingThread =
     currentThreadId !== null &&
     threadData === undefined &&
-    chatId === currentThreadId;
+    !chat?.hasFullHistory;
 
   // When assistant changes, auto-load the most recent thread (or start fresh)
   const assistantThreads = useQuery(
@@ -263,6 +264,8 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
   const onSendMessage = async (suggestionMessage?: string) => {
     if (!assistant || !user?._id || !chat || isChatBusy) return;
+    // The AI needs the conversation so far.
+    if (isLoadingThread) return;
 
     if (isMaxedOut) {
       setOpenUserProfile(true);
@@ -291,7 +294,8 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       role: 'user',
       content: finalMessage,
       ...(images.length > 0 && { images }),
-      createdAt: Date.now(),
+      // Later than every message in the chat, so role and time identify it.
+      createdAt: Math.max(Date.now(), ...messages.map((m) => m.createdAt + 1)),
     };
 
     const conversationMessages = [
@@ -315,7 +319,9 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     // A chat has one request at a time, so this is unique.
     const requestId = `${chatId}-${userMsg.createdAt}`;
     const clearsDraft = !suggestionMessage;
-    setSessions((all) => startSend(all, chatId, requestId, userMsg));
+    setSessions((all) =>
+      startSend(all, chatId, requestId, userMsg, saved ?? [])
+    );
     if (clearsDraft) updateDraft(() => ({ text: '', images: [] }));
 
     const undoSend = () =>
@@ -350,7 +356,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       let buffer = '';
       let accumulated = '';
       let usage: StreamUsage = null;
-      const repliedAt = Date.now();
+      const repliedAt = Math.max(Date.now(), userMsg.createdAt + 1);
 
       const showAccumulated = (phase: 'streaming' | 'saving') => {
         const reply: Message = {
@@ -751,6 +757,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             className="h-11 w-11 shrink-0 rounded-2xl shadow-soft"
             disabled={
               isChatBusy ||
+              isLoadingThread ||
               (!isMaxedOut && !message.trim() && pendingImages.length === 0)
             }
             onClick={() => {

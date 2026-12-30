@@ -16,7 +16,13 @@ import { ThreadContext } from '@/context/ThreadContext';
 
 import type { AiAssistant } from '@/app/(main)/types';
 import { Id } from '@/convex/_generated/dataModel';
-import { NO_CHATS, openNewChat, openThread } from '@/lib/chat-sessions';
+import {
+  NO_CHATS,
+  openChat,
+  openNewChat,
+  openThread,
+  unsentChats,
+} from '@/lib/chat-sessions';
 
 const PUBLIC_PATHS = ['/'];
 
@@ -38,8 +44,8 @@ function Provider({
   const chat = currentChat?.assistantId === assistant?._id ? currentChat : null;
   const currentThreadId = (chat?.threadId ?? null) as Id<'chatThreads'> | null;
 
-  // Chats belong to one account. IDs go on counting, so a request that is still running cannot
-  // land in a chat of the next account.
+  // Chats belong to one account. New chat IDs go on counting and the others are thread IDs, so a
+  // request that is still running cannot land in a chat of the next account.
   useEffect(
     () => setSessions(({ nextId }) => ({ ...NO_CHATS, nextId })),
     [user?._id]
@@ -113,6 +119,8 @@ function Provider({
         value={{
           chat,
           setSessions,
+          unsentChats: assistant ? unsentChats(sessions, assistant._id) : [],
+          openUnsentChat: (id) => setSessions((all) => openChat(all, id)),
           currentThreadId,
           setCurrentThreadId,
           isThreadSheetOpen,
