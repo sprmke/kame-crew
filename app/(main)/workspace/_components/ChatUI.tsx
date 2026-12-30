@@ -158,9 +158,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       const toProcess = imageFiles.slice(0, remaining);
       try {
         const compressed = await Promise.all(toProcess.map(compressImage));
-        setPendingImages((prev) =>
-          [...prev, ...compressed].slice(0, MAX_IMAGES)
-        );
+        setPendingImages((prev) => [...prev, ...compressed]);
       } catch {
         toast.error('Could not process that image. Try another one.');
       }
