@@ -5,9 +5,6 @@ export type ChatMessage = {
   createdAt: number;
 };
 
-/** A message this device sent or received, tagged with the request it belongs to. */
-type LocalMessage = ChatMessage & { requestId: string };
-
 /**
  * One open chat. `id` never changes, also not when the first reply gives the chat its thread, so
  * requests, uploads and dictation keep hold of the chat they started in.
@@ -18,10 +15,13 @@ export type ChatSession = {
   threadId: string | null;
   text: string;
   images: string[];
-  messages: LocalMessage[];
+  /** Messages of a request carry its ID, so a reply only changes its own bubble. */
+  messages: (ChatMessage & { requestId?: string })[];
   phase: 'idle' | 'waiting' | 'streaming' | 'saving';
-  /** True while `messages` holds the whole conversation, so nothing has to load first. */
-  hasFullHistory: boolean;
+  /** False until the messages of a saved chat are here. */
+  loaded: boolean;
+  /** Batches of pictures still being processed. */
+  uploads: number;
 };
 
 export type ChatSessions = {
@@ -62,35 +62,42 @@ function addChat(
     images: [],
     messages: [],
     phase: 'idle',
-    hasFullHistory: threadId === null,
+    loaded: threadId === null,
+    uploads: 0,
   };
   return { ...state, chats: { ...state.chats, [id]: chat }, currentId: id };
 }
 
+export function openChat(state: ChatSessions, id: string): ChatSessions {
+  return state.chats[id] ? { ...state, currentId: id } : state;
+}
+
+/** Opens a saved chat. Its messages are loaded again, unless it is sending. */
 export function openThread(
   state: ChatSessions,
   assistantId: string,
   threadId: string
 ): ChatSessions {
   const open = Object.values(state.chats).find((c) => c.threadId === threadId);
-  if (open) return { ...state, currentId: open.id };
-  return addChat(state, threadId, assistantId, threadId);
+  if (!open) return addChat(state, threadId, assistantId, threadId);
+  if (open.id === state.currentId) return state;
+  return updateChat(openChat(state, open.id), open.id, (chat) =>
+    chat.phase === 'idle' ? { messages: [], loaded: false } : {}
+  );
 }
 
-const hasDraft = (chat: ChatSession) =>
-  chat.text !== '' || chat.images.length > 0;
-
-export function openChat(state: ChatSessions, id: string): ChatSessions {
-  return state.chats[id] ? { ...state, currentId: id } : state;
-}
-
-/** Chats that hold an unsent message but have no thread yet, newest first. */
-export function unsentChats(
+/** Chats with something in them that the server does not have as a thread, newest first. */
+export function unsavedChats(
   state: ChatSessions,
   assistantId: string
 ): ChatSession[] {
   return Object.values(state.chats)
-    .filter((c) => c.assistantId === assistantId && !c.threadId && hasDraft(c))
+    .filter(
+      (c) =>
+        c.assistantId === assistantId &&
+        !c.threadId &&
+        (c.text.trim() || c.images.length || c.uploads || c.messages.length)
+    )
     .reverse();
 }
 
@@ -99,13 +106,9 @@ export function openNewChat(
   state: ChatSessions,
   assistantId: string
 ): ChatSessions {
+  const used = unsavedChats(state, assistantId);
   const blank = Object.values(state.chats).find(
-    (c) =>
-      c.assistantId === assistantId &&
-      !c.threadId &&
-      c.phase === 'idle' &&
-      !c.messages.length &&
-      !hasDraft(c)
+    (c) => c.assistantId === assistantId && !c.threadId && !used.includes(c)
   );
   if (blank) return openChat(state, blank.id);
   return addChat(
@@ -116,42 +119,28 @@ export function openNewChat(
   );
 }
 
-/** Picks the chat to show for a companion: one with unfinished work, else the latest. */
+/** Picks the chat to show for a companion: an unsaved one, else the latest. */
 export function openLatestChat(
   state: ChatSessions,
   assistantId: string,
   latestThreadId: string | undefined
 ): ChatSessions {
-  const unfinished =
-    unsentChats(state, assistantId)[0] ??
-    Object.values(state.chats).find(
-      (c) => c.assistantId === assistantId && !c.threadId && c.phase !== 'idle'
-    );
-  if (unfinished) return openChat(state, unfinished.id);
+  const unsaved = unsavedChats(state, assistantId)[0];
+  if (unsaved) return openChat(state, unsaved.id);
   if (latestThreadId) return openThread(state, assistantId, latestThreadId);
   return openNewChat(state, assistantId);
 }
-
-const isSame = (a: ChatMessage, b: ChatMessage) =>
-  a.role === b.role && a.createdAt === b.createdAt && a.content === b.content;
 
 export function startSend(
   state: ChatSessions,
   id: string,
   requestId: string,
-  message: ChatMessage,
-  saved: ChatMessage[]
+  message: ChatMessage
 ): ChatSessions {
-  return updateChat(state, id, (chat) => {
-    const allSaved =
-      chat.messages.length > 0 &&
-      chat.messages.every((m) => saved.some((s) => isSame(s, m)));
-    return {
-      phase: 'waiting',
-      messages: [...(allSaved ? [] : chat.messages), { ...message, requestId }],
-      hasFullHistory: chat.hasFullHistory && !allSaved,
-    };
-  });
+  return updateChat(state, id, (chat) => ({
+    phase: 'waiting',
+    messages: [...chat.messages, { ...message, requestId }],
+  }));
 }
 
 /** Shows the reply so far in this request's own bubble. */
@@ -188,22 +177,4 @@ export function failSend(
       images: [...unsent.images, ...chat.images],
     }),
   }));
-}
-
-/**
- * The saved conversation in its saved order, plus the local messages the server does not have:
- * each goes before the next local message that is saved, or at the end.
- */
-export function visibleMessages(
-  saved: ChatMessage[],
-  local: ChatMessage[]
-): ChatMessage[] {
-  const all = [...saved];
-  let position = saved.length;
-  for (const message of [...local].reverse()) {
-    const savedAt = saved.findIndex((s) => isSame(s, message));
-    if (savedAt === -1) all.splice(position, 0, message);
-    else position = savedAt;
-  }
-  return all.length === saved.length ? saved : all;
 }

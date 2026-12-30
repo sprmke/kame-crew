@@ -21,7 +21,7 @@ import {
   openChat,
   openNewChat,
   openThread,
-  unsentChats,
+  unsavedChats,
 } from '@/lib/chat-sessions';
 
 const PUBLIC_PATHS = ['/'];
@@ -38,10 +38,8 @@ function Provider({
   const [isWorkspaceLoading, setWorkspaceLoading] = useState(false);
   const [assistantsRefreshKey, setAssistantsRefreshKey] = useState(0);
   const [sessions, setSessions] = useState(NO_CHATS);
-  const currentChat = sessions.currentId
-    ? sessions.chats[sessions.currentId]
-    : null;
-  const chat = currentChat?.assistantId === assistant?._id ? currentChat : null;
+  const open = sessions.chats[sessions.currentId ?? ''];
+  const chat = open && open.assistantId === assistant?._id ? open : null;
   const currentThreadId = (chat?.threadId ?? null) as Id<'chatThreads'> | null;
 
   // Chats belong to one account. New chat IDs go on counting and the others are thread IDs, so a
@@ -119,8 +117,11 @@ function Provider({
         value={{
           chat,
           setSessions,
-          unsentChats: assistant ? unsentChats(sessions, assistant._id) : [],
-          openUnsentChat: (id) => setSessions((all) => openChat(all, id)),
+          isSending: Object.values(sessions.chats).some(
+            (c) => c.phase !== 'idle'
+          ),
+          unsavedChats: assistant ? unsavedChats(sessions, assistant._id) : [],
+          openUnsavedChat: (id) => setSessions((all) => openChat(all, id)),
           currentThreadId,
           setCurrentThreadId,
           isThreadSheetOpen,

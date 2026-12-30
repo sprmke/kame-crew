@@ -19,7 +19,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            'group toast !flex !items-center !gap-3 !rounded-2xl !border !border-border/50 !bg-card/95 !py-3.5 !pl-4 !pr-11 !font-sans !text-card-foreground !shadow-elevated-lg !backdrop-blur-xl',
+            'group toast !flex !w-full !items-center !gap-3 !rounded-2xl !border !border-border/50 !bg-card/95 !py-3.5 !pl-4 !pr-11 !font-sans !text-card-foreground !shadow-elevated-lg !backdrop-blur-xl',
           title: '!text-sm !font-semibold !leading-snug !text-foreground',
           description: '!text-sm !leading-snug !text-muted-foreground',
           actionButton:
@@ -27,7 +27,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           cancelButton:
             '!h-9 !rounded-xl !bg-muted !px-3 !text-xs !font-semibold !text-muted-foreground',
           closeButton:
-            'after:absolute after:-inset-2.5 after:content-[""] !absolute !right-2.5 !top-2.5 !left-auto !flex !h-7 !w-7 !items-center !justify-center !rounded-lg !border !border-border/50 !bg-muted/60 !text-muted-foreground !transition-colors hover:!bg-muted hover:!text-foreground',
+            '!absolute !right-2.5 !top-2.5 !left-auto !flex !h-7 !w-7 !items-center !justify-center !rounded-lg !border !border-border/50 !bg-muted/60 !text-muted-foreground !transition-colors hover:!bg-muted hover:!text-foreground',
           success:
             '!border-success/30 [&_[data-icon]]:!text-success [&_[data-icon]]:bg-success/10',
           error:

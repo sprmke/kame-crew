@@ -76,8 +76,8 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
   const { assistant } = useContext(AssistantContext);
   const {
     chat,
-    unsentChats,
-    openUnsentChat,
+    unsavedChats,
+    openUnsavedChat,
     currentThreadId,
     setCurrentThreadId,
     isThreadSheetOpen,
@@ -187,28 +187,30 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
 
         {/* Thread List */}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 scrollbar-hide">
-          {unsentChats.length > 0 && (
+          {unsavedChats.length > 0 && (
             <div className="mb-2">
               <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Unsent
+                Not saved yet
               </p>
-              {unsentChats.map((unsent) => (
+              {unsavedChats.map((unsaved) => (
                 <button
-                  key={unsent.id}
+                  key={unsaved.id}
                   type="button"
                   onClick={() => {
-                    openUnsentChat(unsent.id);
+                    openUnsavedChat(unsaved.id);
                     setIsThreadSheetOpen(false);
                   }}
                   className={cn(
                     'flex min-h-11 w-full items-center rounded-2xl px-3 py-2.5 text-left text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    unsent.id === chat?.id
+                    unsaved.id === chat?.id
                       ? 'bg-primary/10 text-primary'
                       : 'hover:bg-muted/60'
                   )}
                 >
                   <span className="line-clamp-1">
-                    {unsent.text.trim() || 'Picture'}
+                    {unsaved.text.trim() ||
+                      unsaved.messages[0]?.content ||
+                      'Picture'}
                   </span>
                 </button>
               ))}
@@ -216,8 +218,7 @@ export function ThreadSheet({ onNewChat }: ThreadSheetProps) {
           )}
           {threads === undefined ? (
             <ThreadListSkeleton />
-          ) : groups.length === 0 &&
-            unsentChats.length > 0 ? null : groups.length === 0 ? (
+          ) : groups.length === 0 && unsavedChats.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="icon-well-md mb-3 bg-muted text-muted-foreground">
                 <MessageSquarePlus className="h-5 w-5" />

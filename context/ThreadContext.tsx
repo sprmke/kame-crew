@@ -7,9 +7,10 @@ type ThreadContextType = {
   chat: ChatSession | null;
   /** Changes the open chats: drafts, unsaved messages and running requests. In memory only. */
   setSessions: Dispatch<SetStateAction<ChatSessions>>;
-  /** Unsaved chats of this companion that hold an unsent message. */
-  unsentChats: ChatSession[];
-  openUnsentChat: (id: string) => void;
+  /** A reply is running in one of the chats; there is one at a time. */
+  isSending: boolean;
+  unsavedChats: ChatSession[];
+  openUnsavedChat: (id: string) => void;
   currentThreadId: Id<'chatThreads'> | null;
   /** Opens a saved chat, or a new one for null. */
   setCurrentThreadId: (id: Id<'chatThreads'> | null) => void;
@@ -24,8 +25,9 @@ type ThreadContextType = {
 export const ThreadContext = createContext<ThreadContextType>({
   chat: null,
   setSessions: () => {},
-  unsentChats: [],
-  openUnsentChat: () => {},
+  isSending: false,
+  unsavedChats: [],
+  openUnsavedChat: () => {},
   currentThreadId: null,
   setCurrentThreadId: () => {},
   isThreadSheetOpen: false,

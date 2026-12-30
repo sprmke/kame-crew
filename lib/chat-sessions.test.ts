@@ -8,9 +8,8 @@ import {
   openThread,
   showReply,
   startSend,
-  unsentChats,
+  unsavedChats,
   updateChat,
-  visibleMessages,
   type ChatMessage,
   type ChatSessions,
 } from './chat-sessions';
@@ -30,7 +29,7 @@ const current = (state: ChatSessions) => state.chats[state.currentId!];
 function sendingNewChat() {
   const opened = openNewChat(NO_CHATS, 'emma');
   const id = opened.currentId!;
-  return { id, state: startSend(opened, id, 'r1', user('first'), []) };
+  return { id, state: startSend(opened, id, 'r1', user('first')) };
 }
 
 describe('unsaved chats', () => {
@@ -62,11 +61,11 @@ describe('unsaved chats', () => {
     }
     const blank = openNewChat(state, 'emma');
     expect(current(blank).text).toBe('');
-    expect(unsentChats(blank, 'emma').map((c) => c.id)).toEqual([
+    expect(unsavedChats(blank, 'emma').map((c) => c.id)).toEqual([
       ids[1],
       ids[0],
     ]);
-    expect(unsentChats(blank, 'harry')).toEqual([]);
+    expect(unsavedChats(blank, 'harry')).toEqual([]);
     expect(current(openChat(blank, ids[0])).text).toBe('one');
   });
 
@@ -78,6 +77,30 @@ describe('unsaved chats', () => {
     });
     expect(openLatestChat(failed, 'emma', 't9').currentId).toBe(id);
     expect(current(openLatestChat(failed, 'harry', 't9')).threadId).toBe('t9');
+  });
+
+  it('does not reuse a chat with a picture still processing', () => {
+    const state = openNewChat(NO_CHATS, 'emma');
+    const id = state.currentId!;
+    const next = openNewChat(
+      updateChat(state, id, () => ({ uploads: 1 })),
+      'emma'
+    );
+    expect(next.currentId).not.toBe(id);
+    expect(unsavedChats(next, 'emma').map((c) => c.id)).toEqual([id]);
+  });
+
+  it('lists a chat that is sending, or that could not be saved', () => {
+    const { id, state } = sendingNewChat();
+    const listed = (all: ChatSessions) =>
+      unsavedChats(all, 'emma').map((c) => c.id);
+    expect(listed(openNewChat(state, 'emma'))).toEqual([id]);
+
+    const idle = updateChat(state, id, () => ({ phase: 'idle' }));
+    expect(listed(idle)).toEqual([id]);
+    expect(listed(updateChat(idle, id, () => ({ threadId: 't1' })))).toEqual(
+      []
+    );
   });
 
   it('reuses an empty new chat', () => {
@@ -109,9 +132,9 @@ describe('replies', () => {
   it('updates only the bubble of its own request', () => {
     let state = openThread(NO_CHATS, 'emma', 't1');
     const id = state.currentId!;
-    state = startSend(state, id, 'r1', user('one', 1), []);
+    state = startSend(state, id, 'r1', user('one', 1));
     state = showReply(state, id, 'r1', reply('done', 2), 'saving');
-    state = startSend(state, id, 'r2', user('two', 3), []);
+    state = startSend(state, id, 'r2', user('two', 3));
     state = openThread(state, 'emma', 't2');
     state = showReply(state, id, 'r2', reply('par', 4), 'streaming');
     state = showReply(state, id, 'r2', reply('partial', 4), 'streaming');
@@ -125,47 +148,26 @@ describe('replies', () => {
     expect(current(state).messages).toEqual([]);
   });
 
-  it('keeps the saved order, whatever the clocks say', () => {
-    const saved = [user('b', 9), reply('done', 10), user('a', 3)];
-    expect(
-      visibleMessages(saved, [user('new', 5)]).map((m) => m.content)
-    ).toEqual(['b', 'done', 'a', 'new']);
-  });
+  it('loads a saved chat again when it is reopened, unless it is sending', () => {
+    let state = openThread(NO_CHATS, 'emma', 't1');
+    const id = state.currentId!;
+    state = updateChat(state, id, () => ({
+      messages: [user('one')],
+      loaded: true,
+      text: 'draft',
+    }));
+    const away = openThread(state, 'emma', 't2');
+    expect(current(openThread(away, 'emma', 't1'))).toMatchObject({
+      messages: [],
+      loaded: false,
+      text: 'draft',
+    });
 
-  it('keeps a different message with the same role and time', () => {
-    expect(
-      visibleMessages([user('one', 1)], [user('other', 1)]).map(
-        (m) => m.content
-      )
-    ).toEqual(['one', 'other']);
-  });
-
-  it('shows a saved message once and an unsaved one where it was sent', () => {
-    const saved = [user('one', 1), reply('done', 2), user('three', 5)];
-    const local = [user('one', 1), user('two', 3), user('three', 5)];
-    expect(visibleMessages(saved, local).map((m) => m.content)).toEqual([
-      'one',
-      'done',
-      'two',
-      'three',
-    ]);
-  });
-
-  it('forgets local copies once the server has them all', () => {
-    const opened = openNewChat(NO_CHATS, 'emma');
-    const id = opened.currentId!;
-    const first = startSend(opened, id, 'r1', user('one', 1), []);
-    const saved = [user('one', 1)];
-    const next = startSend(first, id, 'r2', user('two', 2), saved);
-    expect(current(next).messages.map((m) => m.content)).toEqual(['two']);
-    expect(current(next).hasFullHistory).toBe(false);
-
-    const unsaved = startSend(first, id, 'r2', user('two', 2), []);
-    expect(current(unsaved).messages.map((m) => m.content)).toEqual([
-      'one',
-      'two',
-    ]);
-    expect(current(unsaved).hasFullHistory).toBe(true);
+    const sending = startSend(away, id, 'r1', user('two'));
+    expect(current(openThread(sending, 'emma', 't1'))).toMatchObject({
+      messages: [{ content: 'one' }, { content: 'two' }],
+      loaded: true,
+    });
   });
 });
 
@@ -194,7 +196,7 @@ describe('failed sends', () => {
   it('leaves the draft alone when a suggestion fails', () => {
     const { state, id } = start();
     const typed = updateChat(state, id, () => ({ text: 'new' }));
-    const sent = startSend(typed, id, 'r1', user('suggestion'), []);
+    const sent = startSend(typed, id, 'r1', user('suggestion'));
     expect(current(failSend(sent, id, 'r1', null))).toMatchObject({
       text: 'new',
       messages: [],
