@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -16,6 +16,7 @@ import { ThreadContext } from '@/context/ThreadContext';
 
 import type { AiAssistant } from '@/app/(main)/types';
 import { Id } from '@/convex/_generated/dataModel';
+import { chatKeyOf, type ChatDrafts } from '@/lib/chat-draft';
 
 const PUBLIC_PATHS = ['/'];
 
@@ -32,6 +33,16 @@ function Provider({
   const [assistantsRefreshKey, setAssistantsRefreshKey] = useState(0);
   const [currentThreadId, setCurrentThreadId] =
     useState<Id<'chatThreads'> | null>(null);
+  const [autoLoadedForAssistant, setAutoLoadedForAssistant] = useState<
+    string | null
+  >(null);
+  const [drafts, setDrafts] = useState<ChatDrafts>({});
+  const chatKeyRef = useRef('');
+  chatKeyRef.current = chatKeyOf(assistant?._id, currentThreadId);
+
+  // Drafts belong to one account.
+  useEffect(() => setDrafts({}), [user?._id]);
+
   const [isThreadSheetOpen, setIsThreadSheetOpen] = useState(false);
   const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(
     null
@@ -85,6 +96,11 @@ function Provider({
         value={{
           currentThreadId,
           setCurrentThreadId,
+          autoLoadedForAssistant,
+          setAutoLoadedForAssistant,
+          drafts,
+          setDrafts,
+          chatKeyRef,
           isThreadSheetOpen,
           setIsThreadSheetOpen,
           pendingChatMessage,

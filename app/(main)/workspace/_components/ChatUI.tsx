@@ -11,7 +11,6 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +33,14 @@ import { ConversationSkeleton } from '@/components/common/skeleton-loaders';
 import { resolveAiModelId } from '@/services/AiModelOptions';
 import { instructionToPlainText } from '@/lib/instruction-content';
 import { resolveTokenDeduction } from '@/lib/token-usage';
-import { restoreUnsentText } from '@/lib/chat-draft';
+import {
+  chatKeyOf,
+  EMPTY_DRAFT,
+  hasDraft,
+  moveDraft,
+  restoreDraft,
+  type ChatDraft,
+} from '@/lib/chat-draft';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { useTokenUsage } from '@/hooks/use-token-usage';
 
@@ -108,6 +114,11 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   const {
     currentThreadId,
     setCurrentThreadId,
+    autoLoadedForAssistant,
+    setAutoLoadedForAssistant,
+    drafts,
+    setDrafts,
+    chatKeyRef,
     setIsThreadSheetOpen,
     pendingChatMessage,
     clearPendingChatMessage,
@@ -129,16 +140,27 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const autoResizeTextarea = () => {
+  const chatKey = chatKeyOf(assistant?._id, currentThreadId);
+  const { text: message, images: pendingImages } =
+    drafts[chatKey] ?? EMPTY_DRAFT;
+
+  const updateDraft = (change: (draft: ChatDraft) => Partial<ChatDraft>) =>
+    setDrafts((all) => {
+      const draft = all[chatKey] ?? EMPTY_DRAFT;
+      return { ...all, [chatKey]: { ...draft, ...change(draft) } };
+    });
+  const setMessage = (text: string) => updateDraft(() => ({ text }));
+
+  // Fit the box to its text, also after a restore or a switch to another chat.
+  useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  };
+    // 0 while this layout is hidden (the desktop and phone chats are both mounted).
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
+  }, [message]);
 
-  const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
-  const [pendingImages, setPendingImages] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
@@ -158,19 +180,24 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       const toProcess = imageFiles.slice(0, remaining);
       try {
         const compressed = await Promise.all(toProcess.map(compressImage));
-        setPendingImages((prev) => [...prev, ...compressed]);
+        updateDraft(({ images }) => ({ images: [...images, ...compressed] }));
       } catch {
         toast.error('Could not process that image. Try another one.');
       }
     },
-    [pendingImages.length]
+    [pendingImages.length, chatKey]
   );
 
   const removeImage = (index: number) => {
-    setPendingImages((prev) => prev.filter((_, i) => i !== index));
+    updateDraft(({ images }) => ({
+      images: images.filter((_, i) => i !== index),
+    }));
   };
 
-  const isChatBusy = isLoading || isSyncing || streamingIndex !== null;
+  // Until its latest chat is picked, a companion has no chat to type in.
+  const isPicking = autoLoadedForAssistant !== assistant?._id;
+  const isChatBusy =
+    isLoading || isSyncing || streamingIndex !== null || isPicking;
   const isChatDisabled = isChatBusy || isMaxedOut;
 
   // Tracks which thread's messages are currently in `messages` state, so we
@@ -210,10 +237,6 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       : 'skip'
   );
 
-  const [autoLoadedForAssistant, setAutoLoadedForAssistant] = useState<
-    string | null
-  >(null);
-
   useEffect(() => {
     if (!assistant?._id) return;
     // Wait for threads query to resolve before auto-selecting
@@ -223,7 +246,11 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
     setAutoLoadedForAssistant(assistant._id);
 
-    if (assistantThreads.length > 0) {
+    // An unsent message in a new chat is what the user left open.
+    if (
+      assistantThreads.length > 0 &&
+      !hasDraft(drafts, chatKeyOf(assistant._id))
+    ) {
       setCurrentThreadId(assistantThreads[0]._id);
     } else {
       setCurrentThreadId(null);
@@ -313,22 +340,24 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
     const clearsDraft = !suggestionMessage;
     if (clearsDraft) {
-      setMessage('');
-      setPendingImages([]);
-      if (textareaRef.current) textareaRef.current.style.height = 'auto';
+      updateDraft(() => EMPTY_DRAFT);
     }
 
     let assistantStarted = false;
 
     const restoreUnsentDraft = () => {
       if (!clearsDraft) return;
-      // The box is measured right after, so the text must already be in it.
-      flushSync(() => {
-        setMessage((current) => restoreUnsentText(current, finalMessage));
-        setPendingImages((current) => [...images, ...current]);
-      });
-      autoResizeTextarea();
+      setDrafts((all) =>
+        restoreDraft(all, chatKey, { text: finalMessage, images })
+      );
     };
+
+    // After a switch the sent message is no longer in the list.
+    const removeSentMessage = () =>
+      setMessages((prev) => {
+        const sentAt = prev.indexOf(userMsg);
+        return sentAt === -1 ? prev : prev.slice(0, sentAt);
+      });
 
     try {
       const response = await fetch('/api/eden-ai-model', {
@@ -354,6 +383,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       let usage: StreamUsage = null;
 
       const pushAssistantChunk = () => {
+        if (chatKeyRef.current !== chatKey) return;
         if (!assistantStarted) {
           assistantStarted = true;
           setIsLoading(false);
@@ -416,7 +446,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
       if (!accumulated.trim()) {
         // Drop the empty assistant bubble and the user message.
-        setMessages((prev) => prev.slice(0, assistantStarted ? -2 : -1));
+        removeSentMessage();
         restoreUnsentDraft();
         toast.error('The AI sent an empty reply. Try again.');
         return;
@@ -454,8 +484,13 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             // We already hold this thread's messages locally, so mark it as
             // loaded before switching to it — otherwise `isLoadingThread`
             // briefly flips true and flashes the conversation skeleton.
-            setLoadedThreadId(threadId);
-            setCurrentThreadId(threadId);
+            setDrafts((all) =>
+              moveDraft(all, chatKey, chatKeyOf(assistant._id, threadId))
+            );
+            if (chatKeyRef.current === chatKey) {
+              setLoadedThreadId(threadId);
+              setCurrentThreadId(threadId);
+            }
           } else {
             await appendMessages({
               threadId: currentThreadId,
@@ -474,7 +509,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     } catch (error) {
       console.error('Chat request failed:', error);
       // Remove the optimistic user message (and any partial assistant message).
-      setMessages((prev) => prev.slice(0, assistantStarted ? -2 : -1));
+      removeSentMessage();
       setStreamingIndex(null);
 
       const errorMessage = error instanceof Error ? error.message : undefined;
@@ -722,7 +757,6 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
                   }
                   toggleListening((text) => {
                     setMessage(text);
-                    requestAnimationFrame(autoResizeTextarea);
                   }, message);
                 }}
               >
@@ -752,7 +786,6 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             onChange={(e) => {
               if (isListening) stopListening();
               setMessage(e.target.value);
-              autoResizeTextarea();
             }}
             onKeyDown={(e) => {
               if (
