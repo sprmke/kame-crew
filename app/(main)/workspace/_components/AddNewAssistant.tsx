@@ -20,7 +20,7 @@ import { ModelSelector } from '@/components/common/model-selector';
 import { PricingModal } from '@/components/common/pricing-modal';
 import { Input } from '@/components/ui/input';
 import { RichTextEditor } from '@/components/common/rich-text-editor';
-import { isInstructionEmpty } from '@/lib/instruction-content';
+import { missingCompanionMessage } from '@/lib/missing-companion-fields';
 
 import { aiAssistantsList } from '@/services/AiAssistantsList';
 import { aiModelOptions, DEFAULT_AI_MODEL_ID } from '@/services/AiModelOptions';
@@ -66,8 +66,6 @@ function AddNewAssistant({
 
   const {
     id,
-    name,
-    title,
     userInstruction,
     aiModelId = DEFAULT_AI_MODEL_ID,
     image,
@@ -87,7 +85,11 @@ function AddNewAssistant({
   };
 
   const addAssistant = async () => {
-    if (!user?._id || !name || !title || isInstructionEmpty(userInstruction)) {
+    if (!user?._id) return;
+
+    const missingMessage = missingCompanionMessage(selectedAssistant);
+    if (missingMessage) {
+      toast.error(missingMessage);
       return;
     }
 
