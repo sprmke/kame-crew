@@ -33,12 +33,22 @@ import { ConversationSkeleton } from '@/components/common/skeleton-loaders';
 import { resolveAiModelId } from '@/services/AiModelOptions';
 import { instructionToPlainText } from '@/lib/instruction-content';
 import { resolveTokenDeduction } from '@/lib/token-usage';
+import {
+  failSend,
+  openLatestChat,
+  showReply,
+  startSend,
+  updateChat,
+  type ChatMessage as Message,
+  type ChatSession,
+} from '@/lib/chat-sessions';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { useTokenUsage } from '@/hooks/use-token-usage';
 
 const MAX_IMAGE_DIMENSION = 1024;
 const IMAGE_QUALITY = 0.8;
 const MAX_IMAGES = 4;
+const SEND_WAITS = 'You can send when the reply in your other chat is done.';
 
 function compressImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -73,13 +83,6 @@ function compressImage(file: File): Promise<string> {
   });
 }
 
-type Message = {
-  role: 'user' | 'assistant';
-  content: string;
-  images?: string[];
-  createdAt: number;
-};
-
 function generateThreadTitle(firstMessage: string): string {
   const trimmed = firstMessage.trim();
   return trimmed.length > 50 ? trimmed.slice(0, 50).trimEnd() + '…' : trimmed;
@@ -104,15 +107,23 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   const { assistant } = useContext(AssistantContext);
   const { user, setUser } = useContext(AuthContext);
   const {
+    chat,
+    setSessions,
+    isSending,
     currentThreadId,
     setCurrentThreadId,
     setIsThreadSheetOpen,
     pendingChatMessage,
-    clearPendingChatMessage,
+    takePendingChatMessage,
   } = useContext(ThreadContext);
   const { isPro, isMaxedOut } = useTokenUsage();
-  const { isListening, isSupported, stopListening, toggleListening } =
-    useSpeechToText();
+  const {
+    isListening,
+    isSupported,
+    stopListening,
+    cancelListening,
+    toggleListening,
+  } = useSpeechToText();
 
   const deductUserTokens = useMutation(api.users.DeductUserTokens);
   const createThread = useMutation(api.chatThreads.createThread);
@@ -122,19 +133,45 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const autoResizeTextarea = () => {
+  const message = chat?.text ?? '';
+  const pendingImages = chat?.images ?? [];
+
+  // Bound to the chat on screen now: an upload or dictation that ends later still lands in it.
+  const chatId = chat?.id ?? '';
+  const updateDraft = (change: (chat: ChatSession) => Partial<ChatSession>) =>
+    setSessions((all) => updateChat(all, chatId, change));
+  const setMessage = (text: string) => updateDraft(() => ({ text }));
+
+  const fitTextarea = () => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    // An empty box stays one line, also when the placeholder wraps. The height is 0 while this
+    // layout is hidden (the desktop and phone chats are both mounted).
+    if (el.value && el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
   };
 
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [pendingImages, setPendingImages] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
+  useEffect(fitTextarea, [message]);
+
+  // The width changes with the window, and when this layout is shown again.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      // Hidden: the other layout takes over, and it cannot stop voice input that runs here.
+      if (!width) cancelListening();
+      requestAnimationFrame(fitTextarea);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [cancelListening]);
+
+  // Voice input belongs to the chat it was started in.
+  useEffect(() => stopListening, [chatId, stopListening]);
+
   const [openUserProfile, setOpenUserProfile] = useState(false);
 
   const addImages = useCallback(
@@ -149,30 +186,29 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       }
 
       const toProcess = imageFiles.slice(0, remaining);
+      updateDraft(({ uploads }) => ({ uploads: uploads + 1 }));
       try {
         const compressed = await Promise.all(toProcess.map(compressImage));
-        setPendingImages((prev) =>
-          [...prev, ...compressed].slice(0, MAX_IMAGES)
-        );
+        updateDraft(({ images }) => ({ images: [...images, ...compressed] }));
       } catch {
         toast.error('Could not process that image. Try another one.');
+      } finally {
+        updateDraft(({ uploads }) => ({ uploads: uploads - 1 }));
       }
     },
-    [pendingImages.length]
+    [pendingImages.length, chatId]
   );
 
   const removeImage = (index: number) => {
-    setPendingImages((prev) => prev.filter((_, i) => i !== index));
+    updateDraft(({ images }) => ({
+      images: images.filter((_, i) => i !== index),
+    }));
   };
 
-  const isChatBusy = isLoading || isSyncing || streamingIndex !== null;
+  // Until a chat is picked for the companion, there is none to type in.
+  const isChatBusy = !chat || chat.phase !== 'idle';
+  const isOtherChatSending = isSending && !isChatBusy;
   const isChatDisabled = isChatBusy || isMaxedOut;
-
-  // Tracks which thread's messages are currently in `messages` state, so we
-  // can tell "switching into an unloaded thread" apart from a locally-created
-  // one (where we already have the messages and shouldn't flash a skeleton).
-  const [loadedThreadId, setLoadedThreadId] =
-    useState<typeof currentThreadId>(null);
 
   // Load thread data from Convex when currentThreadId changes
   const threadData = useQuery(
@@ -180,22 +216,16 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     currentThreadId ? { threadId: currentThreadId } : 'skip'
   );
 
-  // Sync messages from Convex when a thread is loaded/switched
-  useEffect(() => {
-    if (currentThreadId === null) {
-      setMessages([]);
-      setLoadedThreadId(null);
-      return;
-    }
-    if (threadData && threadData._id === currentThreadId) {
-      setMessages(threadData.messages as Message[]);
-      setLoadedThreadId(currentThreadId);
-    }
-  }, [currentThreadId, threadData?._id]);
+  const messages = chat?.messages ?? [];
+  const isLoadingThread = chat !== null && !chat.loaded;
 
-  // True only while fetching a previously-saved thread we haven't shown yet.
-  const isLoadingThread =
-    currentThreadId !== null && currentThreadId !== loadedThreadId;
+  useEffect(() => {
+    if (!threadData || !isLoadingThread) return;
+    const loaded = { messages: threadData.messages, loaded: true };
+    setSessions((all) =>
+      updateChat(all, chatId, (c) => (c.loaded ? {} : loaded))
+    );
+  }, [threadData, isLoadingThread, chatId, setSessions]);
 
   // When assistant changes, auto-load the most recent thread (or start fresh)
   const assistantThreads = useQuery(
@@ -205,26 +235,12 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       : 'skip'
   );
 
-  const [autoLoadedForAssistant, setAutoLoadedForAssistant] = useState<
-    string | null
-  >(null);
-
   useEffect(() => {
-    if (!assistant?._id) return;
-    // Wait for threads query to resolve before auto-selecting
-    if (assistantThreads === undefined) return;
-    // Already handled this assistant
-    if (autoLoadedForAssistant === assistant._id) return;
-
-    setAutoLoadedForAssistant(assistant._id);
-
-    if (assistantThreads.length > 0) {
-      setCurrentThreadId(assistantThreads[0]._id);
-    } else {
-      setCurrentThreadId(null);
-      setMessages([]);
-    }
-  }, [assistant?._id, assistantThreads, autoLoadedForAssistant]);
+    if (chat || !assistant?._id || assistantThreads === undefined) return;
+    setSessions((all) =>
+      openLatestChat(all, assistant._id, assistantThreads[0]?._id)
+    );
+  }, [chat, assistant?._id, assistantThreads, setSessions]);
 
   const onSuggestionClick = (suggestion: string) => {
     if (!suggestion.trim()) return;
@@ -236,25 +252,19 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
   };
 
   useEffect(() => {
-    if (!pendingChatMessage?.trim()) return;
-    if (!assistant || !user?._id) return;
+    if (!pendingChatMessage || !chat || !user?._id) return;
 
-    const message = pendingChatMessage.trim();
-    clearPendingChatMessage();
-    setCurrentThreadId(null);
-    setMessages([]);
-
-    if (isMaxedOut) {
-      setOpenUserProfile(true);
-      return;
-    }
-
-    onSendMessage(message);
+    const pending = takePendingChatMessage();
+    if (pending) onSendMessage(pending);
     // Run once per pending message.
-  }, [pendingChatMessage, assistant?._id, user?._id]);
+  }, [pendingChatMessage, chatId, user?._id]);
 
   const onSendMessage = async (suggestionMessage?: string) => {
-    if (!assistant || !user?._id) return;
+    if (!assistant || !user?._id || isChatBusy || isLoadingThread) return;
+    if (isOtherChatSending) {
+      toast.error(SEND_WAITS);
+      return;
+    }
 
     if (isMaxedOut) {
       setOpenUserProfile(true);
@@ -264,6 +274,10 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
     const finalMessage = suggestionMessage || message;
     const images = suggestionMessage ? [] : [...pendingImages];
     if (!finalMessage.trim() && images.length === 0) return;
+    if (images.length > MAX_IMAGES) {
+      toast.error(`You can attach up to ${MAX_IMAGES} images`);
+      return;
+    }
 
     const modelId = resolveAiModelId(assistant.aiModelId);
 
@@ -298,17 +312,16 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       },
     ];
 
-    stopListening();
-    setIsLoading(true);
-    setMessages((prev) => [...prev, userMsg]);
+    cancelListening();
 
-    if (!suggestionMessage) {
-      setMessage('');
-      setPendingImages([]);
-      if (textareaRef.current) textareaRef.current.style.height = 'auto';
-    }
+    // A chat has one request at a time, so this is unique.
+    const requestId = `${chatId}-${userMsg.createdAt}`;
+    setSessions((all) => startSend(all, chatId, requestId, userMsg));
+    const unsent = suggestionMessage ? null : { text: finalMessage, images };
+    if (unsent) updateDraft(() => ({ text: '', images: [] }));
 
-    let assistantStarted = false;
+    const undoSend = () =>
+      setSessions((all) => failSend(all, chatId, requestId, unsent));
 
     try {
       const response = await fetch('/api/eden-ai-model', {
@@ -332,33 +345,16 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
       let buffer = '';
       let accumulated = '';
       let usage: StreamUsage = null;
+      const repliedAt = Date.now();
 
-      const pushAssistantChunk = () => {
-        if (!assistantStarted) {
-          assistantStarted = true;
-          setIsLoading(false);
-          setMessages((prev) => {
-            setStreamingIndex(prev.length);
-            return [
-              ...prev,
-              {
-                role: 'assistant',
-                content: accumulated,
-                createdAt: Date.now(),
-              },
-            ];
-          });
-        } else {
-          setMessages((prev) => {
-            if (prev.length === 0) return prev;
-            const next = [...prev];
-            next[next.length - 1] = {
-              ...next[next.length - 1],
-              content: accumulated,
-            };
-            return next;
-          });
-        }
+      const showAccumulated = (phase: 'streaming' | 'saving') => {
+        const reply: Message = {
+          role: 'assistant',
+          content: accumulated,
+          createdAt: repliedAt,
+        };
+        setSessions((all) => showReply(all, chatId, requestId, reply, phase));
+        return reply;
       };
 
       // eslint-disable-next-line no-constant-condition
@@ -382,7 +378,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             const delta = json.choices?.[0]?.delta?.content;
             if (typeof delta === 'string' && delta) {
               accumulated += delta;
-              pushAssistantChunk();
+              showAccumulated('streaming');
             }
             if (json.usage) usage = json.usage;
           } catch {
@@ -391,21 +387,13 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
         }
       }
 
-      setStreamingIndex(null);
-      setIsLoading(false);
-
       if (!accumulated.trim()) {
-        // Drop the empty assistant bubble and the user message.
-        setMessages((prev) => prev.slice(0, assistantStarted ? -2 : -1));
+        undoSend();
         toast.error('The AI sent an empty reply. Try again.');
         return;
       }
 
-      const assistantMsg: Message = {
-        role: 'assistant',
-        content: accumulated,
-        createdAt: Date.now(),
-      };
+      const assistantMsg = showAccumulated('saving');
 
       // Deduct credits and persist history without blocking the UI.
       void (async () => {
@@ -416,7 +404,6 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
           toast.error('Message sent, but your token count did not update.');
         }
 
-        setIsSyncing(true);
         const newPair = [
           toStoredMessage(userMsg),
           toStoredMessage(assistantMsg),
@@ -430,11 +417,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
               title,
               messages: newPair,
             });
-            // We already hold this thread's messages locally, so mark it as
-            // loaded before switching to it — otherwise `isLoadingThread`
-            // briefly flips true and flashes the conversation skeleton.
-            setLoadedThreadId(threadId);
-            setCurrentThreadId(threadId);
+            setSessions((all) => updateChat(all, chatId, () => ({ threadId })));
           } else {
             await appendMessages({
               threadId: currentThreadId,
@@ -447,25 +430,22 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             persistError
           );
         } finally {
-          setIsSyncing(false);
+          setSessions((all) =>
+            updateChat(all, chatId, () => ({ phase: 'idle' }))
+          );
         }
       })();
     } catch (error) {
       console.error('Chat request failed:', error);
-      // Remove the optimistic user message (and any partial assistant message).
-      setMessages((prev) => prev.slice(0, assistantStarted ? -2 : -1));
-      setStreamingIndex(null);
-
       const errorMessage = error instanceof Error ? error.message : undefined;
 
       toast.error(errorMessage ?? 'Could not send your message. Try again.');
-      setIsLoading(false);
+      undoSend();
     }
   };
 
   const handleNewChat = () => {
     setCurrentThreadId(null);
-    setMessages([]);
   };
 
   const scrollToBottom = useCallback(() => {
@@ -476,7 +456,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, scrollToBottom]);
+  }, [chat?.messages, scrollToBottom]);
 
   const updateUserCredits = async (
     inputMessage: string = '',
@@ -606,10 +586,12 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
               assistantImage={
                 role === 'assistant' ? assistant?.image : undefined
               }
-              isStreaming={index === streamingIndex}
+              isStreaming={
+                chat?.phase === 'streaming' && index === messages.length - 1
+              }
             />
           ))}
-          {isLoading && (
+          {chat?.phase === 'waiting' && (
             <ChatMessage
               role="assistant"
               content="Thinking..."
@@ -626,7 +608,7 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
         {pendingImages.length > 0 && (
           <div className="flex gap-2 overflow-x-auto px-5 pt-4 pb-0 scrollbar-hide">
             {pendingImages.map((src, i) => (
-              <div key={i} className="group relative shrink-0">
+              <div key={i} className="relative shrink-0">
                 <img
                   src={src}
                   alt={`Upload ${i + 1}`}
@@ -635,15 +617,23 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
                 <button
                   type="button"
                   onClick={() => removeImage(i)}
-                  className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+                  aria-label={`Remove picture ${i + 1}`}
+                  className="absolute -top-1.5 -right-1.5 flex items-start justify-end [@media(any-pointer:coarse)]:h-11 [@media(any-pointer:coarse)]:w-11"
                 >
-                  <X className="h-3 w-3" />
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm">
+                    <X className="h-3 w-3" />
+                  </span>
                 </button>
               </div>
             ))}
           </div>
         )}
 
+        {isOtherChatSending && (
+          <p role="status" className="px-5 pt-3 text-xs text-muted-foreground">
+            {SEND_WAITS}
+          </p>
+        )}
         <div className="flex items-end gap-2 p-5 pt-3">
           <input
             ref={fileInputRef}
@@ -697,7 +687,6 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
                   }
                   toggleListening((text) => {
                     setMessage(text);
-                    requestAnimationFrame(autoResizeTextarea);
                   }, message);
                 }}
               >
@@ -725,9 +714,9 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
               }
             }}
             onChange={(e) => {
-              if (isListening) stopListening();
+              // Its last result would overwrite what is typed here, also after a stop.
+              cancelListening();
               setMessage(e.target.value);
-              autoResizeTextarea();
             }}
             onKeyDown={(e) => {
               if (
@@ -762,6 +751,8 @@ function ChatUI({ mobile = false }: { mobile?: boolean }) {
             className="h-11 w-11 shrink-0 rounded-2xl shadow-soft"
             disabled={
               isChatBusy ||
+              isLoadingThread ||
+              isOtherChatSending ||
               (!isMaxedOut && !message.trim() && pendingImages.length === 0)
             }
             onClick={() => {

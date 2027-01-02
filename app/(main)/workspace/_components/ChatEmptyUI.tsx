@@ -27,7 +27,7 @@ function ChatEmptyUI({
   return (
     <div
       className={cn(
-        'flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 scrollbar-hide sm:px-6',
+        'flex flex-1 flex-col items-center [justify-content:safe_center] overflow-y-auto px-4 scrollbar-hide sm:px-6',
         mobile
           ? 'max-h-[calc(100vh-60px-64px-120px)]'
           : 'max-h-[calc(100vh-76px-60px)]'

@@ -71,7 +71,13 @@ export function useSpeechToText(lang?: string) {
   }, []);
 
   const stopListening = useCallback(() => {
+    // stop() can still deliver a last result, so keep the session cancellable until it ends.
     recognitionRef.current?.stop();
+    setIsListening(false);
+  }, []);
+
+  const cancelListening = useCallback(() => {
+    recognitionRef.current?.abort();
     recognitionRef.current = null;
     setIsListening(false);
   }, []);
@@ -95,6 +101,7 @@ export function useSpeechToText(lang?: string) {
       finalTranscriptRef.current = '';
 
       recognition.onresult = (event) => {
+        if (recognitionRef.current !== recognition) return;
         let interim = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
@@ -126,6 +133,7 @@ export function useSpeechToText(lang?: string) {
       };
 
       recognition.onend = () => {
+        if (recognitionRef.current !== recognition) return;
         recognitionRef.current = null;
         setIsListening(false);
       };
@@ -164,6 +172,7 @@ export function useSpeechToText(lang?: string) {
     isSupported,
     startListening,
     stopListening,
+    cancelListening,
     toggleListening,
   };
 }

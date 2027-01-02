@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -16,6 +16,13 @@ import { ThreadContext } from '@/context/ThreadContext';
 
 import type { AiAssistant } from '@/app/(main)/types';
 import { Id } from '@/convex/_generated/dataModel';
+import {
+  NO_CHATS,
+  openChat,
+  openNewChat,
+  openThread,
+  unsavedChats,
+} from '@/lib/chat-sessions';
 
 const PUBLIC_PATHS = ['/'];
 
@@ -30,22 +37,47 @@ function Provider({
   const [assistant, setAssistant] = useState<AiAssistant | null>(null);
   const [isWorkspaceLoading, setWorkspaceLoading] = useState(false);
   const [assistantsRefreshKey, setAssistantsRefreshKey] = useState(0);
-  const [currentThreadId, setCurrentThreadId] =
-    useState<Id<'chatThreads'> | null>(null);
+  const [sessions, setSessions] = useState(NO_CHATS);
+  const open = sessions.chats[sessions.currentId ?? ''];
+  const chat = open && open.assistantId === assistant?._id ? open : null;
+  const currentThreadId = (chat?.threadId ?? null) as Id<'chatThreads'> | null;
+
+  // Chats belong to one account. New chat IDs go on counting and the others are thread IDs, so a
+  // request that is still running cannot land in a chat of the next account.
+  useEffect(
+    () => setSessions(({ nextId }) => ({ ...NO_CHATS, nextId })),
+    [user?._id]
+  );
+
   const [isThreadSheetOpen, setIsThreadSheetOpen] = useState(false);
   const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(
     null
   );
 
+  const pendingChatMessageRef = useRef<string | null>(null);
+
+  const setCurrentThreadId = (threadId: Id<'chatThreads'> | null) => {
+    if (!assistant) return;
+    setSessions((all) =>
+      threadId
+        ? openThread(all, assistant._id, threadId)
+        : openNewChat(all, assistant._id)
+    );
+  };
+
   const startNewChatWithMessage = (message: string) => {
     const trimmed = message.trim();
     if (!trimmed) return;
     setCurrentThreadId(null);
+    pendingChatMessageRef.current = trimmed;
     setPendingChatMessage(trimmed);
   };
 
-  const clearPendingChatMessage = () => {
+  const takePendingChatMessage = () => {
+    const message = pendingChatMessageRef.current;
+    pendingChatMessageRef.current = null;
     setPendingChatMessage(null);
+    return message;
   };
 
   const requestAssistantsRefresh = () => {
@@ -83,13 +115,20 @@ function Provider({
     >
       <ThreadContext.Provider
         value={{
+          chat,
+          setSessions,
+          isSending: Object.values(sessions.chats).some(
+            (c) => c.phase !== 'idle'
+          ),
+          unsavedChats: assistant ? unsavedChats(sessions, assistant._id) : [],
+          openUnsavedChat: (id) => setSessions((all) => openChat(all, id)),
           currentThreadId,
           setCurrentThreadId,
           isThreadSheetOpen,
           setIsThreadSheetOpen,
           pendingChatMessage,
           startNewChatWithMessage,
-          clearPendingChatMessage,
+          takePendingChatMessage,
         }}
       >
         {showAppHeader && <Header />}
