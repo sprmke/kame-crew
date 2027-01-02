@@ -41,7 +41,7 @@ export default function WorkspaceShell() {
   }
 
   return (
-    <div className="relative top-[60px] h-[calc(100vh-60px)] w-full overflow-hidden bg-background">
+    <div className="relative top-[74px] h-[calc(100vh-74px)] w-full overflow-hidden bg-background">
       <div className="workspace-shell hidden lg:grid">
         <WorkspaceSidebar
           collapsed={leftCollapsed}
