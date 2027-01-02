@@ -30,6 +30,15 @@ export function LandingNav() {
   }, []);
 
   useEffect(() => {
+    const fullRow = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => {
+      if (fullRow.matches) setMobileOpen(false);
+    };
+    fullRow.addEventListener('change', onChange);
+    return () => fullRow.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
@@ -53,7 +62,7 @@ export function LandingNav() {
             <Logo size="md" showIcon gradient animated />
           </Link>
 
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-8 lg:flex">
             {links.map((link) => (
               <a
                 key={link.href}
@@ -65,14 +74,14 @@ export function LandingNav() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="ml-auto mr-2 hidden items-center gap-2 md:flex lg:mx-0">
             <ThemeToggle />
-            <AuthNavActions />
+            <AuthNavActions className="hidden lg:flex" />
           </div>
 
           <button
             type="button"
-            className="relative z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/60 bg-card/80 md:hidden"
+            className="relative z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/60 bg-card/80 lg:hidden"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label="Toggle menu"
           >
@@ -86,7 +95,7 @@ export function LandingNav() {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden">
           <div
             className="absolute inset-0 bg-black/65 backdrop-blur-sm dark:bg-black/75"
             onClick={() => setMobileOpen(false)}
