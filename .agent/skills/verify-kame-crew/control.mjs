@@ -33,6 +33,7 @@ const ROOT_LABEL = 'kame.verify.root';
 const TEST_USERS = { local: 'local-test@kame.test' };
 const LOCAL_LOGIN = 'Use local test account';
 const WIDTHS = { 375: 812, 768: 1024, 1280: 900 };
+const HIDE_DEV_BADGE = 'nextjs-portal { display: none !important; }';
 const VERIFY_ENV = {
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: 'verify-kame-crew.apps.googleusercontent.com',
   EDEN_AI_API_KEY: '',
@@ -1240,6 +1241,35 @@ async function locate(build, what) {
   );
 }
 
+export async function withoutDevBadge(page, action) {
+  const style = await page.addStyleTag({ content: HIDE_DEV_BADGE });
+  try {
+    return await action();
+  } finally {
+    await style.evaluate((tag) => tag.remove()).catch(() => {});
+  }
+}
+
+async function interact(page, command, args) {
+  if (command === 'click') {
+    const by = (exact) => page.getByRole(args[0], { name: args[1], exact });
+    await (
+      await locate(by, `${args[0]} "${args[1]}"`)
+    ).click({ timeout: 10_000 });
+  }
+  if (command === 'fill') {
+    const by = (exact) =>
+      page
+        .getByLabel(args[0], { exact })
+        .or(page.getByPlaceholder(args[0], { exact }))
+        .or(page.getByRole('textbox', { name: args[0], exact }));
+    await (
+      await locate(by, `field "${args[0]}"`)
+    ).fill(args[1], { timeout: 10_000 });
+  }
+  if (command === 'press') await page.keyboard.press(args[0]);
+}
+
 async function navigate(page, state, target, out) {
   const href = resolveOnOrigin(target, state.origin);
   const want = new URL(href);
@@ -1337,23 +1367,8 @@ async function drive(command, args, flags) {
       command === 'open' && (await navigate(page, state, args[0], out));
     if (command === 'login') await signIn(page, state, out);
     assertOrigin(page, state.origin);
-    if (command === 'click') {
-      const by = (exact) => page.getByRole(args[0], { name: args[1], exact });
-      await (
-        await locate(by, `${args[0]} "${args[1]}"`)
-      ).click({ timeout: 10_000 });
-    }
-    if (command === 'fill') {
-      const by = (exact) =>
-        page
-          .getByLabel(args[0], { exact })
-          .or(page.getByPlaceholder(args[0], { exact }))
-          .or(page.getByRole('textbox', { name: args[0], exact }));
-      await (
-        await locate(by, `field "${args[0]}"`)
-      ).fill(args[1], { timeout: 10_000 });
-    }
-    if (command === 'press') await page.keyboard.press(args[0]);
+    if (['click', 'fill', 'press'].includes(command))
+      await withoutDevBadge(page, () => interact(page, command, args));
     if (flags.path) {
       const arrived = await waitFor(
         () => new URL(page.url()).pathname === flags.path,
@@ -1404,7 +1419,7 @@ async function drive(command, args, flags) {
       await page.screenshot({
         path: out.file,
         fullPage: Boolean(flags.full),
-        style: 'nextjs-portal { display: none !important; }',
+        style: HIDE_DEV_BADGE,
       });
       Object.assign(out, { head, dirty: gitDirty() });
     }

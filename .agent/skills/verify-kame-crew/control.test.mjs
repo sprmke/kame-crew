@@ -21,6 +21,7 @@ import {
   resolveOnOrigin,
   servedConvexUrl,
   withLock,
+  withoutDevBadge,
 } from './control.mjs';
 
 const CONTROL = fileURLToPath(new URL('./control.mjs', import.meta.url));
@@ -385,5 +386,42 @@ test('pagePending sees fetches, aborts, images and scripts across commands', asy
   } finally {
     await browser.close();
     server.close();
+  }
+});
+
+test('withoutDevBadge clicks past the dev badge but not past an app element', async (t) => {
+  const { chromium } = await import('playwright-core');
+  const executablePath = chromium.executablePath();
+  if (!fs.existsSync(executablePath)) return t.skip('no preinstalled Chromium');
+  const browser = await chromium.launch({
+    executablePath,
+    args: ['--headless=new'],
+  });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(
+      '<button>Companions</button><nextjs-portal style="position:fixed;inset:0"></nextjs-portal>'
+    );
+    const click = () => page.getByRole('button').click({ timeout: 1000 });
+    const blocked = /nextjs-portal.*intercepts pointer events/;
+    await assert.rejects(click(), blocked);
+
+    await withoutDevBadge(page, click);
+    await assert.rejects(click(), blocked, 'the badge is back afterwards');
+
+    await page.evaluate(() => {
+      const cover = document.createElement('div');
+      cover.id = 'app-cover';
+      cover.style.cssText = 'position:fixed;inset:0';
+      document.body.append(cover);
+    });
+    await assert.rejects(
+      withoutDevBadge(page, click),
+      /app-cover.*intercepts pointer events/
+    );
+
+    await withoutDevBadge(page, () => page.goto('about:blank'));
+  } finally {
+    await browser.close();
   }
 });
